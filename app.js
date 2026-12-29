@@ -97,12 +97,40 @@ function card(i,raw,mi,ref){const L=LEX[i],n=isName(i),here=T[PAR[par][2]]?count
   ${raw?partsHtml(raw,mi,i):`<p style="text-align:center;font-size:20px;font-weight:600;margin-bottom:12px">${esc(L[2])}</p>`}
   ${raw?rulesHtml(mi):''}${raw?`<p>Forme du dictionnaire : <span class="he" style="font-size:22px">${L[1]}</span></p>`:''}
   <p class="soft">${pl(L[4],'fois','fois')} dans la Torah${here?`, ${here} dans ${PAR[par][0]}`:''}${n?'':' · '+stat(i)}</p>
+  <div class="row" style="margin-top:10px">${occBtn(i,raw)}</div>
   <div class="row" style="margin:14px 0">${sayBtn(raw||L[1],i)}${n?'':acq(i)?`<button class="alt" data-set="0" data-i="${i}">À réapprendre</button>`:`<button class="go" data-set="9" data-i="${i}">Je le connais</button>${box(i)<0?`<button class="alt" data-set="0" data-i="${i}">À apprendre</button>`:''}`}</div>
   ${fam.length?`<h3>Même racine <span class="he">${[...L[3]].join('־')}</span></h3><div class="fam">${fam.map(j=>`<button data-lem="${j}"><span class="he">${LEX[j][1]}</span><small>${esc(short(LEX[j][2])||LEX[j][2])}</small></button>`).join('')}</div>`:''}
   ${L[6].length>1?`<h3 style="margin-top:18px">Formes les plus fréquentes</h3><div class="fam">${L[6].map(f=>`<span class="he" style="font-size:22px">${f[0].replace(/[\/־]/g,'')}<small style="font-family:'Instrument Sans',sans-serif"> ${f[2]}</small></span>`).join('')}</div>`:''}
-  <p class="small" style="margin-top:18px">${ref?`<a style="color:var(--link)" href="https://www.sefaria.org/${SEF[ref[0]]}.${ref[1]}.${ref[2]}" target="_blank" rel="noopener">Vérifier ce verset sur Sefaria</a>`:'Exemples : '+L[7].map(r=>`${BF[r[0]]} ${r[1]}:${r[2]}`).join(', ')}</p></div>`;
+  <p class="small" style="margin-top:14px">${ref?`<a style="color:var(--link)" href="https://www.sefaria.org/${SEF[ref[0]]}.${ref[1]}.${ref[2]}" target="_blank" rel="noopener">Vérifier ce verset sur Sefaria</a>`:''}</p></div>`;
   if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 dlg.addEventListener('close',()=>{document.querySelector('.w.on')?.classList.remove('on')});
+
+/* ---------- tous les passages d'un mot ---------- */
+let C=null,BACK=null,HIT=null;
+const OCC={};
+const occBtn=(i,raw)=>`<button class="alt" data-occ="${i}"${raw?` data-t="${esc(raw)}"`:''}>${LEX[i][4]>1?`Voir les ${LEX[i][4].toLocaleString('fr-FR')} passages`:'Voir son seul passage'}</button>`;
+async function occAll(i){await Promise.all(BK.map((_,b)=>book(b)));if(OCC[i])return OCC[i];const r=[];
+  for(let b=0;b<5;b++)for(const v of T[b]){if(!v[3].includes(i))continue;const js=[];v[3].forEach((x,j)=>x===i&&js.push(j));r.push({b,v,js})}return OCC[i]=r}
+// Paracha et aliya qui contiennent un verset
+function where(b,v){for(let p=0;p<PAR.length;p++){if(PAR[p][2]!==b)continue;const al=PAR[p][3];for(let a=0;a<7;a++)if(!before(v,al[a][0],al[a][1])&&!before([al[a][2],al[a][3]],v[0],v[1]))return[p,a]}return null}
+async function occOpen(i,raw){C={i,raw,b:-1,ex:false,n:30};dlg.innerHTML='<div class="sh"><button class="x" data-close aria-label="Fermer">×</button><p style="padding:30px 0">Recherche dans les cinq livres…</p></div>';if(!dlg.open)dlg.showModal();
+  const me=C;try{const r=await occAll(i);if(C!==me||!dlg.open)return;C.r=r;occList()}catch{if(C===me)dlg.querySelector('.sh p').textContent='Les autres livres n’ont pas pu être chargés. Vérifie ta connexion et réessaie.'}}
+function snippet(v,js){const w=v[2].split(' '),a=Math.max(0,js[0]-4),z=Math.min(w.length,js[0]+6);
+  return(a?'… ':'')+w.slice(a,z).map((x,k)=>{const t=shape(x),m=t.endsWith('־'),c=m?t.slice(0,-1):t;return(js.includes(k+a)?`<mark>${c}</mark>`:c)+(m?'־':' ')}).join('').trim()+(z<w.length?' …':'׃')}
+function occList(keepTop){const{i,raw,r}=C,L=LEX[i],f=raw&&bare(raw),top=keepTop?dlg.scrollTop:0;
+  const base=C.ex?r.map(o=>({...o,js:o.js.filter(j=>bare(o.v[2].split(' ')[j])===f)})).filter(o=>o.js.length):r,nb=BK.map((_,b)=>base.filter(o=>o.b===b).reduce((n,o)=>n+o.js.length,0));
+  if(C.b>=0&&!nb[C.b])C.b=-1;const list=C.b<0?base:base.filter(o=>o.b===C.b),tot=C.b<0?nb.reduce((a,b)=>a+b,0):nb[C.b];C.list=list;let last=null;
+  dlg.innerHTML=`<div class="sh"><button class="x" data-close aria-label="Fermer">×</button><button class="chip" data-lem="${i}"${raw?` data-t="${esc(raw)}"`:''}>‹ Fiche du mot</button>
+  <div class="he" style="font-size:40px;font-weight:600;line-height:1.6;text-align:right;margin-top:6px">${L[1]}</div><p><b>${esc(L[2])}</b></p><p class="soft">${pl(tot,'fois','fois')}, dans ${pl(list.length,'verset')}.</p>
+  ${raw&&bare(L[1])!==f||C.ex?`<div class="row" style="margin-top:12px"><button class="chip" data-cx="0" aria-pressed="${!C.ex}">Toutes les formes</button><button class="chip" data-cx="1" aria-pressed="${C.ex}">Seulement <span class="he" style="font-size:20px">${f}</span></button></div>`:''}
+  <div class="scr"><button class="chip" data-cb="-1" aria-pressed="${C.b<0}">Toute la Torah</button>${BF.map((t,b)=>nb[b]?`<button class="chip" data-cb="${b}" aria-pressed="${C.b===b}">${t} ${nb[b]}</button>`:'').join('')}</div>
+  ${list.slice(0,C.n).map((o,k)=>{const w=where(o.b,o.v),p=w?w[0]:-1,h=p!==last?`<h3 class="oh">${PAR[p]?.[0]||''} <span class="soft small">${BF[o.b]}</span></h3>`:'';last=p;
+    return`${h}<button class="oc" data-ref="${k}"><span class="num">${o.v[0]}:${o.v[1]}</span><span class="he">${snippet(o.v,o.js)}</span></button>`}).join('')}
+  ${list.length>C.n?`<p style="margin-top:16px"><button class="alt" data-act="cmore">Afficher la suite (${(list.length-C.n).toLocaleString('fr-FR')} versets)</button></p>`:''}</div>`;dlg.scrollTop=top}
+// Ouvre le verset dans la lecture. L'écran quitté est gardé tel quel, séance ou quiz compris.
+function jump(o){const w=where(o.b,o.v);if(!w)return;BACK??={view,par,ali,top:main.scrollTop,vs:main._vs,ex:main._ex,nodes:[...main.childNodes]};
+  dlg.close();[par,ali]=w;view='read';HIT={c:o.v[0],v:o.v[1],i:C.i};render();main.querySelector('.hit')?.scrollIntoView({block:'center'})}
+function goBack(){const b=BACK;BACK=HIT=null;({view,par,ali}=b);main.replaceChildren(...b.nodes);main._vs=b.vs;main._ex=b.ex;nav();main.scrollTop=b.top}
 
 /* ---------- accueil ---------- */
 function goal(){const c=counts(verses(par));let n=0,k=0;const u=[];for(const[i,x]of c){n+=x;acq(i)?k+=x:u.push(x)}
@@ -128,10 +156,10 @@ function home(){const vs=verses(par),x=pct(vs),w=thisWeek(),[m,g]=goal(),due=due
 
 /* ---------- lecture ---------- */
 function read(){const vs=verses(par,ali),b=PAR[par][2],A=PAR[par][3][ali];
-  main.innerHTML=`<div class="tools"><div class="wrap"><button class="chip" data-v="home" aria-label="Retour à la paracha">‹ ${PAR[par][0]}</button>${[['new','Aide : mots nouveaux'],['all','Tout'],['no','Sans aide']].map(([k,l])=>`<button class="chip" data-aide="${k}" aria-pressed="${O.aide===k}">${l}</button>`).join('')}<button class="chip" data-opt="voy" aria-pressed="${O.voy}">Voyelles</button><button class="chip" data-opt="taam" aria-pressed="${O.taam}">Téamim</button><button class="chip" data-fs="-3" aria-label="Texte plus petit">A−</button><button class="chip" data-fs="3" aria-label="Texte plus grand">A+</button></div></div>
-  <div class="wrap" style="--fs:${O.fs}px"><h2>${ali+1}${ali?'ᵉ':'ʳᵉ'} aliya</h2><p class="soft" style="margin-bottom:10px">${BF[b]} ${A[0]}:${A[1]} à ${A[2]}:${A[3]}. Touche un mot pour l’ouvrir.</p>
-  ${vs.map((v,n)=>{const ws=v[2].split(' ');return`<div class="v"><span class="num">${v[0]}:${v[1]}</span>${ws.map((r,j)=>{const i=v[3][j],k=acq(i),nm=isName(i),h=O.aide==='all'||(O.aide==='new'&&!k);
-    return`<button class="w${nm?' nm':''}${k||nm?' ok':''}" data-w="${n},${j}"><span>${shape(r)}${j===ws.length-1?'׃':''}</span>${h?`<small>${esc(hint(r,v[4][j],i))}</small>`:''}</button>`}).join('')}${v[5]?`<span class="num">${v[5]}</span>`:''}</div>`}).join('')}
+  main.innerHTML=`<div class="tools"><div class="wrap">${BACK?'<button class="chip" data-act="back" style="font-weight:700">‹ Retour</button>':`<button class="chip" data-v="home" aria-label="Retour à la paracha">‹ ${PAR[par][0]}</button>`}${[['new','Aide : mots nouveaux'],['all','Tout'],['no','Sans aide']].map(([k,l])=>`<button class="chip" data-aide="${k}" aria-pressed="${O.aide===k}">${l}</button>`).join('')}<button class="chip" data-opt="voy" aria-pressed="${O.voy}">Voyelles</button><button class="chip" data-opt="taam" aria-pressed="${O.taam}">Téamim</button><button class="chip" data-fs="-3" aria-label="Texte plus petit">A−</button><button class="chip" data-fs="3" aria-label="Texte plus grand">A+</button></div></div>
+  <div class="wrap" style="--fs:${O.fs}px"><h2>${BACK?PAR[par][0]+', ':''}${ali+1}${ali?'ᵉ':'ʳᵉ'} aliya</h2><p class="soft" style="margin-bottom:10px">${BF[b]} ${A[0]}:${A[1]} à ${A[2]}:${A[3]}. Touche un mot pour l’ouvrir.</p>
+  ${vs.map((v,n)=>{const ws=v[2].split(' ');const hv=HIT&&HIT.c===v[0]&&HIT.v===v[1];return`<div class="v${hv?' hit':''}"><span class="num">${v[0]}:${v[1]}</span>${ws.map((r,j)=>{const i=v[3][j],k=acq(i),nm=isName(i),h=O.aide==='all'||(O.aide==='new'&&!k);
+    return`<button class="w${hv&&i===HIT.i?' me':''}${nm?' nm':''}${k||nm?' ok':''}" data-w="${n},${j}"><span>${shape(r)}${j===ws.length-1?'׃':''}</span>${h?`<small>${esc(hint(r,v[4][j],i))}</small>`:''}</button>`}).join('')}${v[5]?`<span class="num">${v[5]}</span>`:''}</div>`}).join('')}
   <div class="row" style="margin-top:20px">${ali<6?`<button class="go" data-ali="${ali+1}">Aliya suivante</button>`:''}${ali?`<button class="alt" data-ali="${ali-1}">Aliya précédente</button>`:''}</div></div>`;
   main._vs=vs}
 
@@ -154,7 +182,7 @@ function start(){const c=counts(verses(par)),due=shuf(dueList()).sort((a,b)=>(c.
   for(let k=0;k<N.length;k+=4){const g=N.slice(k,k+4);q.push(...g.map(i=>({t:'intro',i})),...shuf([...g]).map(i=>({t:'fr',i})))}
   q.push(...shuf([...N]).map(i=>({t:'he',i,last:1})));
   S={q,p:0,miss:new Set,skip:new Set,isNew:new Set(N),due,N,base:pct(verses(par))};step()}
-function learn(){if(S&&S.p<S.q.length)return step();const c=counts(verses(par)),due=dueList().length,left=[...c.keys()].filter(i=>box(i)<0).length;
+function learn(){if(S)return step();const c=counts(verses(par)),due=dueList().length,left=[...c.keys()].filter(i=>box(i)<0).length;
   main.innerHTML=`<div class="wrap"><h2>Séance du jour</h2><p class="soft" style="margin:6px 0 18px">Les mots viennent de ${PAR[par][0]}, en commençant par ceux qui reviennent le plus souvent.</p>
   <div class="card"><p style="font-size:20px;font-weight:600">${pl(due,'mot')} à revoir</p><p style="font-size:20px;font-weight:600;margin-bottom:14px">${pl(left,'mot nouveau','mots nouveaux')} dans cette paracha</p>
   <p id="nl" style="margin-bottom:8px">Mots nouveaux par séance</p><div class="row" role="group" aria-labelledby="nl">${[0,4,8,12,20].map(n=>`<button class="chip" data-nb="${n}" aria-pressed="${O.nb===n}">${n}</button>`).join('')}</div>
@@ -168,7 +196,7 @@ function options(i){const kind=j=>(MOR[LEX[j][6][0][1]].split('/').find(x=>'VNA'
 function step(){if(S.p>=S.q.length)return end();const s=S.q[S.p],i=s.i,L=LEX[i];s.o??=occ(i);const raw=s.o?s.o[0][2].split(' ')[s.o[1]]:null,mi=s.o?s.o[0][4][s.o[1]]:0;s.raw=raw;s.mi=mi;
   const head=`<div class="row" style="flex-wrap:nowrap"><button class="small soft" data-act="quit">Quitter</button><div class="bar" style="flex:1"><i style="width:${S.p/S.q.length*100}%"></i></div></div>`;
   let h='';
-  if(s.t==='intro')h=`<div class="face"><p>Mot nouveau</p><div class="he">${L[1]}</div><p style="font-size:22px;font-weight:600">${esc(L[2])}</p></div>${s.o?ctxHtml(s.o)+partsHtml(raw,mi,i):''}<p class="soft">${pl(L[4],'fois','fois')} dans la Torah.</p><div class="row">${sayBtn(raw||L[1],i)}</div><div class="two"><button class="alt" data-act="skip">Déjà connu</button><button class="go" data-act="next">Suivant</button></div>`;
+  if(s.t==='intro')h=`<div class="face"><p>Mot nouveau</p><div class="he">${L[1]}</div><p style="font-size:22px;font-weight:600">${esc(L[2])}</p></div>${s.o?ctxHtml(s.o)+partsHtml(raw,mi,i):''}<p class="soft">${pl(L[4],'fois','fois')} dans la Torah.</p><div class="row">${sayBtn(raw||L[1],i)}${occBtn(i,raw)}</div><div class="two"><button class="alt" data-act="skip">Déjà connu</button><button class="go" data-act="next">Suivant</button></div>`;
   else if(s.t==='he'){s.op??=options(i);h=`<div class="face"><p>Quel mot veut dire…</p><p style="font-size:28px;font-weight:700;padding:18px 0">${esc(L[2])}</p></div><div class="opts" style="grid-template-columns:1fr 1fr">${s.op.map(j=>`<button class="he" data-op="${j}">${LEX[j][1]}</button>`).join('')}</div><div id="fb"></div>`}
   else{h=`<div class="face"><p>${s.t==='flip'?'T’en souviens-tu ?':'Que veut dire ce mot ?'}</p><div class="he">${raw?plain(raw).replace(/[\/־]/g,''):L[1]}</div></div>${s.o?ctxHtml(s.o):''}`;
     if(s.t==='flip')h+=`<div id="fb"><button class="go" style="width:100%" data-act="show">Voir la réponse</button></div>`;
@@ -182,7 +210,7 @@ function grade(ok){const s=S.q[S.p],i=s.i,L=LEX[i];if(s.done)return;s.done=1;
   else if(!ok)put(i,1,today()+1)}
 function answer(btn){const s=S.q[S.p];if(s.done)return;const j=+btn.dataset.op,ok=j===s.i;grade(ok);
   main.querySelectorAll('[data-op]').forEach(b=>{if(+b.dataset.op===s.i)b.classList.add('good');else if(b===btn)b.classList.add('bad')});
-  $('#fb').innerHTML=`<p style="font-weight:700;color:var(${ok?'--ok':'--red'});margin-bottom:4px" role="status">${ok?'Exact':'C’était : '+esc(LEX[s.i][2])+'. Ce mot va revenir.'}</p>${s.raw&&s.t!=='he'?partsHtml(s.raw,s.mi,s.i):''}<button class="go" style="width:100%" data-act="next">Continuer</button>`;
+  $('#fb').innerHTML=`<p style="font-weight:700;color:var(${ok?'--ok':'--red'});margin-bottom:4px" role="status">${ok?'Exact':'C’était : '+esc(LEX[s.i][2])+'. Ce mot va revenir.'}</p>${s.raw&&s.t!=='he'?partsHtml(s.raw,s.mi,s.i):''}<button class="go" style="width:100%" data-act="next">Continuer</button><p style="margin-top:10px">${occBtn(s.i,s.raw)}</p>`;
   $('#fb [data-act=next]').focus({preventScroll:true});$('#fb').scrollIntoView({block:'nearest'})}
 function end(){const n=S.N.filter(i=>!S.skip.has(i)),x=pct(verses(par));const all=[...S.due,...S.N];
   main.innerHTML=`<div class="wrap"><h2>${all.length?'Séance terminée':'Rien à revoir pour l’instant'}</h2><p style="margin:8px 0 16px">${all.length?`${[n.length&&pl(n.length,'mot nouveau','mots nouveaux'),S.due.length&&pl(S.due.length,'mot revu','mots revus')].filter(Boolean).join(', ')||'Tout était déjà connu'}. ${x>S.base?`Tu passes de ${p100(S.base)} à ${p100(x)} de ${PAR[par][0]}.`:'Les mots nouveaux reviennent demain : une réussite de plus et ils seront acquis.'}`:'Choisis un nombre de mots nouveaux pour continuer.'}</p>
@@ -196,7 +224,7 @@ const learned=()=>{const c=O.qs==='par'?counts(verses(par)):null;return LEX.map(
 const lastQ=()=>(P.z||[]).reduce((m,z)=>Math.max(m,z[0]),0);
 const quizDue=()=>{const n=LEX.reduce((n,_,i)=>n+(!isName(i)&&box(i)>=1),0);return n>=10&&Date.now()-lastQ()>=6.5*864e5};
 const chips=(k,a,l)=>`<p style="margin:14px 0 8px" id="l${k}">${l}</p><div class="row" role="group" aria-labelledby="l${k}">${a.map(([v,t])=>`<button class="chip" data-qo="${k}" data-qv="${v}" aria-pressed="${String(O[k])===String(v)}">${t}</button>`).join('')}</div>`;
-function quiz(){if(Q&&Q.p<Q.q.length)return qstep();const n=learned().length,z=(P.z||[]).slice().sort((a,b)=>b[0]-a[0]).slice(0,8);
+function quiz(){if(Q)return Q.p<Q.q.length?qstep():qend();const n=learned().length,z=(P.z||[]).slice().sort((a,b)=>b[0]-a[0]).slice(0,8);
   main.innerHTML=`<div class="wrap"><button class="chip" data-v="learn">‹ Apprendre</button><h2 style="margin:16px 0 6px;font-size:28px">Quiz</h2><p class="soft">Le quiz interroge d’abord les mots que tu n’as pas revus depuis longtemps, y compris ceux que tu as cochés comme connus. Un mot raté repart en apprentissage.</p>
   <div class="card" style="margin-top:16px">${chips('qd',[['mix','Mélangé'],['fr','Hébreu → français'],['he','Français → hébreu']],'Sens des questions')}${chips('qs',[['all','Tous mes mots'],['par',PAR[par][0]]],'Mots à vérifier')}${chips('qn',[[10,'10'],[20,'20'],[40,'40']],'Nombre de questions')}
   <div style="margin-top:18px">${n>=5?`<button class="go" data-act="qstart">Commencer</button><p class="soft small" style="margin-top:8px">${pl(n,'mot à vérifier','mots à vérifier')}${n<O.qn?`, donc ${n} questions`:''}.</p>`:`<p><b>Il faut au moins 5 mots appris${O.qs==='par'?' dans cette paracha':''}.</b> Tu en as ${n}.</p><div class="row" style="margin-top:10px"><button class="go" data-v="learn">Apprendre des mots</button><button class="alt" data-act="level">Cocher ceux que je connais</button></div>`}</div></div>
@@ -210,7 +238,7 @@ function qstep(){const s=Q.q[Q.p],L=LEX[s.i];s.op??=options(s.i);const he=s.d===
 function qans(b){const s=Q.q[Q.p];if(s.done)return;s.done=1;const i=s.i,L=LEX[i],j=s.op[+b.dataset.qa],ok=j===i,w=P.w[L[0]]||[1,0],t=today();
   if(ok){Q.ok++;if(w[0]<9&&w[1]<=t){const n=Math.min(6,w[0]+1);put(i,n,t+IV[n])}else put(i,w[0],w[1])}else{Q.bad.push(i);put(i,1,t+1)}
   main.querySelectorAll('[data-qa]').forEach(c=>{if(s.op[+c.dataset.qa]===i)c.classList.add('good');else if(c===b)c.classList.add('bad')});
-  $('#fb').innerHTML=`<p style="font-weight:700;color:var(${ok?'--ok':'--red'});margin-bottom:8px" role="status">${ok?'Exact':`C’était <span class="he" style="font-size:22px">${L[1]}</span>, ${esc(L[2])}`}</p>${ok?'':`<p class="soft" style="margin-bottom:10px">Tu as choisi <span class="he" style="font-size:20px">${LEX[j][1]}</span>, ${esc(LEX[j][2])}.</p>`}<div class="row" style="flex-wrap:nowrap">${sayBtn(L[1],i)}<button class="go" style="flex:1" data-act="qnext">Continuer</button></div>`;
+  $('#fb').innerHTML=`<p style="font-weight:700;color:var(${ok?'--ok':'--red'});margin-bottom:8px" role="status">${ok?'Exact':`C’était <span class="he" style="font-size:22px">${L[1]}</span>, ${esc(L[2])}`}</p>${ok?'':`<p class="soft" style="margin-bottom:10px">Tu as choisi <span class="he" style="font-size:20px">${LEX[j][1]}</span>, ${esc(LEX[j][2])}.</p>`}<div class="row" style="flex-wrap:nowrap">${sayBtn(L[1],i)}<button class="go" style="flex:1" data-act="qnext">Continuer</button></div><p style="margin-top:10px">${occBtn(i)}</p>`;
   $('#fb [data-act]').focus({preventScroll:true});$('#fb').scrollIntoView({block:'nearest'})}
 function qend(){const n=Q.q.length,bad=Q.bad,r=Q.ok/n;P.z=[...(P.z||[]),[Date.now(),Q.ok,n]].slice(-60);save();const ok=Q.ok;Q=null;
   main.innerHTML=`<div class="wrap"><h2 style="font-size:28px">${ok} sur ${n}</h2><p style="margin:8px 0 16px">${r===1?'Aucune erreur : tous ces mots sont bien en place.':`${pl(bad.length,'mot repart','mots repartent')} en apprentissage. ${bad.length>1?'Ils reviendront':'Il reviendra'} demain dans ta séance, et ${bad.length>1?'leur':'sa'} traduction réapparaît dans le texte.`}</p>
@@ -358,8 +386,10 @@ const rulesHtml=mi=>{const r=rules(mi);return r.length?`<p class="soft small" st
 
 /* ---------- navigation ---------- */
 const V={home,read,learn,lex,keys,level,lesson,gq,quiz};
-function render(){V[view]();document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(view==='read'||view==='level'?'home':view==='lesson'||view==='gq'?'keys':view==='quiz'?'learn':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
-function go(v){view=v;render();main.scrollTop=0;ls.set('ui',{view:v==='level'?'home':v==='lesson'?'keys':v==='quiz'?'learn':v,par,ali,wk:thisWeek().p[0]})}
+function render(){V[view]();nav()}
+function nav(){document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(view==='read'||view==='level'?'home':view==='lesson'||view==='gq'?'keys':view==='quiz'?'learn':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
+function go(v){if(BACK&&v!=='read'){({par,ali}=BACK);BACK=null}if(!BACK)HIT=null;
+  if(v==='learn'&&S?.q[S.p]?.done)S.p++;if(v==='quiz'&&Q?.q[Q.p]?.done)Q.p++;view=v;render();main.scrollTop=0;if(!BACK)ls.set('ui',{view:v==='level'?'home':v==='lesson'?'keys':v==='quiz'?'learn':v,par,ali,wk:thisWeek().p[0]})}
 async function setPar(p){await book(PAR[p][2]);par=p;ali=0;S=null;Q=null;ls.set('ui',{view,par,ali,wk:thisWeek().p[0]})}
 const opt=()=>ls.set('opt',O);
 const keep=f=>{const y=main.scrollTop;f();render();main.scrollTop=y};
@@ -372,7 +402,11 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
   if(d.go)return gans(b);
   if(d.qa)return qans(b);
   if(d.qo){O[d.qo]=d.qo==='qn'?+d.qv:d.qv;opt();const y=main.scrollTop;quiz();main.scrollTop=y;return}
-  if(d.lem)return card(+d.lem);
+  if(d.occ)return occOpen(+d.occ,d.t);
+  if(d.cb){C.b=+d.cb;C.n=30;return occList(true)}
+  if(d.cx){C.ex=d.cx==='1';C.n=30;return occList(true)}
+  if(d.ref)return jump(C.list[+d.ref]);
+  if(d.lem){if(d.t){const o=C?.r?.find(o=>o.js.some(j=>o.v[2].split(' ')[j]===d.t)),k=o?.js.find(j=>o.v[2].split(' ')[j]===d.t);if(o)return card(+d.lem,d.t,o.v[4][k],[o.b,o.v[0],o.v[1]])}return card(+d.lem)}
   if(d.v)return go(d.v);
   if(d.ali){ali=+d.ali;return go('read')}
   if(d.w){const[n,j]=d.w.split(',').map(Number),v=main._vs[n];b.classList.add('on');return card(v[3][j],v[2].split(' ')[j],v[4][j],[PAR[par][2],v[0],v[1]])}
@@ -401,6 +435,8 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
     case'no':grade(false);S.p++;return step();
     case'skip':{const i=S.q[S.p].i;put(i,9,0);S.skip.add(i);S.q=S.q.filter((s,k)=>k<S.p||s.i!==i);return step()}
     case'quit':S=null;return go('home');
+    case'back':return goBack();
+    case'cmore':C.n+=60;return occList(true);
     case'more':F.n+=60;return lexList();
     case'copy':{const t=JSON.stringify(P);try{await navigator.clipboard.writeText(t);$('#mv').innerHTML='<p style="margin-top:8px">Progression copiée. Sur l’autre appareil, touche « Reprendre une progression » et colle.</p>'}catch{$('#mv').innerHTML='<p style="margin:8px 0">Sélectionne tout ce texte et copie-le :</p><textarea id="mt" readonly rows="4" style="width:100%;font-size:16px"></textarea>';$('#mt').value=t;$('#mt').select()}return}
     case'paste':$('#mv').innerHTML='<label for="mt" style="display:block;margin:8px 0">Colle ici la progression copiée. Elle s’ajoute à celle de cet appareil.</label><textarea id="mt" rows="4" style="width:100%;font-size:16px"></textarea><p><button class="go" data-act="paste2">Ajouter</button> <span id="me"></span></p>';$('#mt').focus();return;
