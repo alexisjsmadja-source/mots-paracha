@@ -7,7 +7,7 @@ const BK=['gen','exod','lev','num','deut'],BF=['Genèse','Exode','Lévitique','N
 let LEX,MOR,PAR,CAL,T={},IX={},FAM={},TOT=0;
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('mdp-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mdp-'+k,JSON.stringify(v))}catch{}}};
 let P=ls.get('prog',{r:0,w:{}});               // w : clé → [boîte, jour de révision, horodatage]
-let O=Object.assign({aide:'new',voy:true,taam:false,fs:28,nb:8},ls.get('opt',{}));
+let O=Object.assign({aide:'new',voy:true,taam:false,fs:28,nb:8,qd:'mix',qs:'all',qn:20},ls.get('opt',{}));
 let par,ali=0,view='home',S=null,cloud='local';
 const today=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const IV=[0,1,3,7,16,35,90];                   // jours avant la révision suivante, par boîte
@@ -23,7 +23,8 @@ function save(){ls.set('prog',P);clearTimeout(timer);timer=setTimeout(push,1500)
 function merge(q){if(!q)return;const r=Math.max(P.r||0,q.r||0),w={};
   for(const s of[P.w,q.w||{}])for(const k in s)if(s[k][2]>r&&(!w[k]||s[k][2]>w[k][2]))w[k]=s[k];
   const g={};for(const s of[P.g||{},q.g||{}])for(const k in s)if(s[k][1]>r&&(!g[k]||s[k][0]>g[k][0]))g[k]=s[k];
-  P={r,w,g};ls.set('prog',P)}
+  const z=[...new Map([...(P.z||[]),...(q.z||[])].filter(x=>x[0]>r).map(x=>[x[0],x])).values()].sort((a,b)=>a[0]-b[0]).slice(-60);
+  P={r,w,g,z};ls.set('prog',P)}
 async function push(){if(!doc)return;if(busy){again=true;return}busy=true;
   try{const s=await doc.get();const old=s.exists?s.data().j:'';if(old)merge(JSON.parse(old));
     if(!s.metadata?.fromCache){const j=JSON.stringify(P);if(j!==old)await doc.set({j});cloud='cloud'}}catch{cloud='local'}
@@ -115,6 +116,7 @@ function home(){const vs=verses(par),x=pct(vs),w=thisWeek(),[m,g]=goal(),due=due
   <div class="bar"><i style="width:${x*100}%"></i></div><p><span class="pct">${p100(x)}</span> du texte compris</p></div></div>
   <div class="wrap"><section class="card">${seen?`<h2>${x>=1?'Tu as tous les mots de cette paracha':`${pl(m,'mot')} de plus et tu comprends ${g} % de ${PAR[par][0]}`}</h2><p class="soft" style="margin:6px 0 14px">${due?pl(due,'mot')+' à revoir aujourd’hui.':'Aucune révision en attente aujourd’hui.'}</p><div class="row"><button class="go" data-v="learn">Apprendre</button><button class="alt" data-act="level">Cocher les mots que je connais</button></div>`
    :`<h2>Commence par cocher les mots que tu connais</h2><p class="soft" style="margin:6px 0 14px">Deux minutes suffisent. L’appli saura ensuite quoi t’apprendre, et ne traduira plus ces mots dans le texte.</p><div class="row"><button class="go" data-act="level">Cocher mes mots</button><button class="alt" data-v="learn">Partir de zéro</button></div>`}</section>
+  ${quizDue()?`<section><h2>Quiz de la semaine</h2><p class="soft" style="margin:6px 0 12px">${lastQ()?'Une semaine est passée : vérifie':'Vérifie'} que tes mots sont toujours là.</p><button class="go" data-act="qweek">Lancer le quiz (${O.qn} questions au plus)</button></section>`:''}
   <section><h2>Lire la paracha</h2>${PAR[par][3].map((a,j)=>{const q=pct(verses(par,j));return`<button class="ali" data-ali="${j}"><span><b>${j+1}${j?'ᵉ':'ʳᵉ'} aliya</b><span class="soft small">${a[0]}:${a[1]} à ${a[2]}:${a[3]}</span></span><span class="bar"><i style="width:${q*100}%"></i></span><em>${p100(q)}</em></button>`}).join('')}</section>
   ${(l=>l?`<section><h2 style="margin-bottom:4px">Grammaire</h2>${lesBtn(l)}</section>`:'')(LES.find(l=>!done(l.id)))}
   <section><label for="pick"><h3 style="margin-bottom:8px">Changer de paracha</h3></label><div class="row"><select id="pick">${BF.map((b,k)=>`<optgroup label="${b}">${PAR.map((p,j)=>p[2]===k?`<option value="${j}" ${j===par?'selected':''}>${p[0]}${w.p.includes(j)?' (cette semaine)':''}</option>`:'').join('')}</optgroup>`).join('')}</select>${cur?'':'<button class="alt" data-act="week">Cette semaine</button>'}</div></section>
@@ -157,10 +159,11 @@ function learn(){if(S&&S.p<S.q.length)return step();const c=counts(verses(par)),
   <div class="card"><p style="font-size:20px;font-weight:600">${pl(due,'mot')} à revoir</p><p style="font-size:20px;font-weight:600;margin-bottom:14px">${pl(left,'mot nouveau','mots nouveaux')} dans cette paracha</p>
   <p id="nl" style="margin-bottom:8px">Mots nouveaux par séance</p><div class="row" role="group" aria-labelledby="nl">${[0,4,8,12,20].map(n=>`<button class="chip" data-nb="${n}" aria-pressed="${O.nb===n}">${n}</button>`).join('')}</div>
   <div class="row" style="margin-top:18px"><button class="go" data-act="start">Commencer</button></div></div>
+  <button class="lx" style="margin-top:20px" data-v="quiz"><span><b style="font-size:18px">Quiz</b><span class="soft small">${lastQ()?'Dernier quiz le '+new Date(lastQ()).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'Vérifier que tu as bien retenu tes mots'}</span></span><span aria-hidden="true">›</span></button>
   <section style="margin-top:28px"><h3>Comment ça marche</h3><p class="soft">Un mot réussi revient le lendemain, puis après 3, 7, 16 et 35 jours. Dès la deuxième réussite, il est acquis et sa traduction disparaît du texte.</p></section></div>`}
 function ctxHtml(o){const[v,j]=o,w=v[2].split(' '),a=Math.max(0,j-3),z=Math.min(w.length,j+4);
   return`<p class="he ctx">${a?'… ':''}${w.slice(a,z).map((x,k)=>k+a===j?`<mark>${plain(x).replace(/\//g,'')}</mark>`:plain(x).replace(/\//g,'')).join(' ').replace(/־ /g,'־').replace(/־<\/mark> /g,'־</mark>')}${z<w.length?' …':''}</p><p class="soft small" style="text-align:center">${BF[PAR[par][2]]} ${v[0]}:${v[1]}</p>`}
-function options(i){const kind=j=>(MOR[LEX[j][6][0][1]].split('/').find(x=>'VNA'.includes(x[0]))||'x')[0],k=kind(i),g=LEX[i][2],near=LEX.map((_,j)=>j).filter(j=>j!==i&&!isName(j)&&kind(j)===k&&short(LEX[j][2])&&short(LEX[j][2])!==short(g)&&!LEX[j][2].split(/[,;] */).some(x=>g.includes(x)||x.includes(short(g)))).sort((a,b)=>LEX[b][4]-LEX[a][4]);
+function options(i){const kind=j=>(MOR[LEX[j][6][0][1]].split('/').find(x=>'VNA'.includes(x[0]))||'x')[0],k=kind(i),g=LEX[i][2],sg=short(g)||g,hw=cons(LEX[i][1]),near=LEX.map((_,j)=>j).filter(j=>j!==i&&!isName(j)&&kind(j)===k&&short(LEX[j][2])&&short(LEX[j][2])!==sg&&cons(LEX[j][1])!==hw&&!LEX[j][2].split(/[,;] */).some(x=>g.includes(x)||x.includes(sg))).sort((a,b)=>LEX[b][4]-LEX[a][4]);
   const pos=near.findIndex(j=>LEX[j][4]<=LEX[i][4]),lo=Math.max(0,(pos<0?near.length:pos)-15);const out=[],used=new Set;for(const j of shuf(near.slice(lo,lo+40))){const s=short(LEX[j][2]);if(!used.has(s)){used.add(s);out.push(j)}if(out.length===3)break}return shuf([i,...out])}
 function step(){if(S.p>=S.q.length)return end();const s=S.q[S.p],i=s.i,L=LEX[i];s.o??=occ(i);const raw=s.o?s.o[0][2].split(' ')[s.o[1]]:null,mi=s.o?s.o[0][4][s.o[1]]:0;s.raw=raw;s.mi=mi;
   const head=`<div class="row" style="flex-wrap:nowrap"><button class="small soft" data-act="quit">Quitter</button><div class="bar" style="flex:1"><i style="width:${S.p/S.q.length*100}%"></i></div></div>`;
@@ -185,6 +188,34 @@ function end(){const n=S.N.filter(i=>!S.skip.has(i)),x=pct(verses(par));const al
   main.innerHTML=`<div class="wrap"><h2>${all.length?'Séance terminée':'Rien à revoir pour l’instant'}</h2><p style="margin:8px 0 16px">${all.length?`${[n.length&&pl(n.length,'mot nouveau','mots nouveaux'),S.due.length&&pl(S.due.length,'mot revu','mots revus')].filter(Boolean).join(', ')||'Tout était déjà connu'}. ${x>S.base?`Tu passes de ${p100(S.base)} à ${p100(x)} de ${PAR[par][0]}.`:'Les mots nouveaux reviennent demain : une réussite de plus et ils seront acquis.'}`:'Choisis un nombre de mots nouveaux pour continuer.'}</p>
   <div class="row"><button class="go" data-ali="${ali}">Lire la ${ali+1}${ali?'ᵉ':'ʳᵉ'} aliya</button><button class="alt" data-act="again">Autre séance</button></div>
   <section style="margin-top:22px">${all.map(i=>row(i)).join('')}</section></div>`;S=null;main.scrollTop=0}
+
+/* ---------- quiz de contrôle ---------- */
+// P.z : historique [[horodatage, bonnes réponses, questions]]. Porte sur les mots en boîte 1 et plus, y compris ceux cochés « connus ».
+let Q=null;
+const learned=()=>{const c=O.qs==='par'?counts(verses(par)):null;return LEX.map((_,i)=>i).filter(i=>!isName(i)&&box(i)>=1&&(!c||c.has(i)))};
+const lastQ=()=>(P.z||[]).reduce((m,z)=>Math.max(m,z[0]),0);
+const quizDue=()=>{const n=LEX.reduce((n,_,i)=>n+(!isName(i)&&box(i)>=1),0);return n>=10&&Date.now()-lastQ()>=6.5*864e5};
+const chips=(k,a,l)=>`<p style="margin:14px 0 8px" id="l${k}">${l}</p><div class="row" role="group" aria-labelledby="l${k}">${a.map(([v,t])=>`<button class="chip" data-qo="${k}" data-qv="${v}" aria-pressed="${String(O[k])===String(v)}">${t}</button>`).join('')}</div>`;
+function quiz(){if(Q&&Q.p<Q.q.length)return qstep();const n=learned().length,z=(P.z||[]).slice().sort((a,b)=>b[0]-a[0]).slice(0,8);
+  main.innerHTML=`<div class="wrap"><button class="chip" data-v="learn">‹ Apprendre</button><h2 style="margin:16px 0 6px;font-size:28px">Quiz</h2><p class="soft">Le quiz interroge d’abord les mots que tu n’as pas revus depuis longtemps, y compris ceux que tu as cochés comme connus. Un mot raté repart en apprentissage.</p>
+  <div class="card" style="margin-top:16px">${chips('qd',[['mix','Mélangé'],['fr','Hébreu → français'],['he','Français → hébreu']],'Sens des questions')}${chips('qs',[['all','Tous mes mots'],['par',PAR[par][0]]],'Mots à vérifier')}${chips('qn',[[10,'10'],[20,'20'],[40,'40']],'Nombre de questions')}
+  <div style="margin-top:18px">${n>=5?`<button class="go" data-act="qstart">Commencer</button><p class="soft small" style="margin-top:8px">${pl(n,'mot à vérifier','mots à vérifier')}${n<O.qn?`, donc ${n} questions`:''}.</p>`:`<p><b>Il faut au moins 5 mots appris${O.qs==='par'?' dans cette paracha':''}.</b> Tu en as ${n}.</p><div class="row" style="margin-top:10px"><button class="go" data-v="learn">Apprendre des mots</button><button class="alt" data-act="level">Cocher ceux que je connais</button></div>`}</div></div>
+  ${z.length?`<section style="margin-top:28px"><h3 style="margin-bottom:6px">Tes derniers résultats</h3>${z.map(([t,o,n])=>`<div class="ali" style="grid-template-columns:104px 1fr 64px"><span>${new Date(t).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><span class="bar"><i style="width:${o/n*100}%"></i></span><em>${o} / ${n}</em></div>`).join('')}</section>`:''}</div>`}
+function qstart(){const a=learned().sort((x,y)=>P.w[LEX[x][0]][2]-P.w[LEX[y][0]][2]),n=Math.min(O.qn,a.length),pick=shuf(a.slice(0,Math.ceil(n*1.5))).slice(0,n);
+  Q={p:0,ok:0,bad:[],q:pick.map((i,k)=>({i,d:O.qd==='mix'?(k%2?'he':'fr'):O.qd}))};view='quiz';render();main.scrollTop=0}
+function qstep(){const s=Q.q[Q.p],L=LEX[s.i];s.op??=options(s.i);const he=s.d==='he';
+  main.innerHTML=`<div class="wrap ses"><div class="row" style="flex-wrap:nowrap"><button class="small soft" data-act="qquit">Quitter</button><div class="bar" style="flex:1"><i style="width:${Q.p/Q.q.length*100}%"></i></div><span class="small soft">${Q.p+1} / ${Q.q.length}</span></div>
+  <div class="face"><p>${he?'Quel est le mot en hébreu ?':'Que veut dire ce mot ?'}</p>${he?`<p style="font-size:28px;font-weight:700;padding:18px 0">${esc(L[2])}</p>`:`<div class="he">${L[1]}</div>`}</div>
+  <div class="opts"${he?' style="grid-template-columns:1fr 1fr"':''}>${s.op.map((j,k)=>`<button data-qa="${k}"${he?' class="he"':''}>${he?LEX[j][1]:esc(LEX[j][2])}</button>`).join('')}</div><div id="fb"></div></div>`;main.scrollTop=0}
+function qans(b){const s=Q.q[Q.p];if(s.done)return;s.done=1;const i=s.i,L=LEX[i],j=s.op[+b.dataset.qa],ok=j===i,w=P.w[L[0]]||[1,0],t=today();
+  if(ok){Q.ok++;if(w[0]<9&&w[1]<=t){const n=Math.min(6,w[0]+1);put(i,n,t+IV[n])}else put(i,w[0],w[1])}else{Q.bad.push(i);put(i,1,t+1)}
+  main.querySelectorAll('[data-qa]').forEach(c=>{if(s.op[+c.dataset.qa]===i)c.classList.add('good');else if(c===b)c.classList.add('bad')});
+  $('#fb').innerHTML=`<p style="font-weight:700;color:var(${ok?'--ok':'--red'});margin-bottom:8px" role="status">${ok?'Exact':`C’était <span class="he" style="font-size:22px">${L[1]}</span>, ${esc(L[2])}`}</p>${ok?'':`<p class="soft" style="margin-bottom:10px">Tu as choisi <span class="he" style="font-size:20px">${LEX[j][1]}</span>, ${esc(LEX[j][2])}.</p>`}<div class="row" style="flex-wrap:nowrap">${sayBtn(L[1],i)}<button class="go" style="flex:1" data-act="qnext">Continuer</button></div>`;
+  $('#fb [data-act]').focus({preventScroll:true});$('#fb').scrollIntoView({block:'nearest'})}
+function qend(){const n=Q.q.length,bad=Q.bad,r=Q.ok/n;P.z=[...(P.z||[]),[Date.now(),Q.ok,n]].slice(-60);save();const ok=Q.ok;Q=null;
+  main.innerHTML=`<div class="wrap"><h2 style="font-size:28px">${ok} sur ${n}</h2><p style="margin:8px 0 16px">${r===1?'Aucune erreur : tous ces mots sont bien en place.':`${pl(bad.length,'mot repart','mots repartent')} en apprentissage. ${bad.length>1?'Ils reviendront':'Il reviendra'} demain dans ta séance, et ${bad.length>1?'leur':'sa'} traduction réapparaît dans le texte.`}</p>
+  <div class="row"><button class="go" data-act="qstart">Autre quiz</button><button class="alt" data-v="home">Retour à la paracha</button></div>
+  ${bad.length?`<section style="margin-top:24px"><h3>À revoir</h3>${bad.map(row).join('')}</section>`:''}</div>`;main.scrollTop=0}
 
 /* ---------- lexique ---------- */
 let F={q:'',f:'all',n:60};
@@ -326,10 +357,10 @@ function rules(mi){const ms=MOR[mi].split('/'),k=mainIx(ms),m=ms[k],suf=k<ms.len
 const rulesHtml=mi=>{const r=rules(mi);return r.length?`<p class="soft small" style="margin-bottom:6px">Comprendre cette forme</p><div class="row" style="margin-bottom:14px">${r.map(id=>`<button class="chip" data-les="${id}">${LX[id].t}</button>`).join('')}</div>`:''};
 
 /* ---------- navigation ---------- */
-const V={home,read,learn,lex,keys,level,lesson,gq};
-function render(){V[view]();document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(view==='read'||view==='level'?'home':view==='lesson'||view==='gq'?'keys':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
-function go(v){view=v;render();main.scrollTop=0;ls.set('ui',{view:v==='level'?'home':v==='lesson'?'keys':v,par,ali,wk:thisWeek().p[0]})}
-async function setPar(p){await book(PAR[p][2]);par=p;ali=0;S=null;ls.set('ui',{view,par,ali,wk:thisWeek().p[0]})}
+const V={home,read,learn,lex,keys,level,lesson,gq,quiz};
+function render(){V[view]();document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(view==='read'||view==='level'?'home':view==='lesson'||view==='gq'?'keys':view==='quiz'?'learn':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
+function go(v){view=v;render();main.scrollTop=0;ls.set('ui',{view:v==='level'?'home':v==='lesson'?'keys':v==='quiz'?'learn':v,par,ali,wk:thisWeek().p[0]})}
+async function setPar(p){await book(PAR[p][2]);par=p;ali=0;S=null;Q=null;ls.set('ui',{view,par,ali,wk:thisWeek().p[0]})}
 const opt=()=>ls.set('opt',O);
 const keep=f=>{const y=main.scrollTop;f();render();main.scrollTop=y};
 document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close();const b=e.target.closest('button');if(!b||!LEX)return;const d=b.dataset;
@@ -339,6 +370,8 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
   if(d.les){if(dlg.open)dlg.close();LN=d.les;return go('lesson')}
   if(d.ex){const x=main._ex[+d.ex];return card(x.i,x.raw,x.mi,[PAR[par][2],x.v[0],x.v[1]])}
   if(d.go)return gans(b);
+  if(d.qa)return qans(b);
+  if(d.qo){O[d.qo]=d.qo==='qn'?+d.qv:d.qv;opt();const y=main.scrollTop;quiz();main.scrollTop=y;return}
   if(d.lem)return card(+d.lem);
   if(d.v)return go(d.v);
   if(d.ali){ali=+d.ali;return go('read')}
@@ -357,6 +390,10 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
     case'week':await setPar(thisWeek().p[0]);return go('home');
     case'start':case'again':view='learn';if(d.act==='again')S=null;return start();
     case'next':S.p++;return step();
+    case'qweek':O.qs='all';opt();return qstart();
+    case'qstart':return qstart();
+    case'qnext':Q.p++;return Q.p>=Q.q.length?qend():qstep();
+    case'qquit':Q=null;return go('quiz');
     case'gstart':return gstart();
     case'gnext':G.p++;return gq();
     case'show':{const s=S.q[S.p];$('#fb').innerHTML=`<p style="font-size:22px;font-weight:700;text-align:center">${esc(LEX[s.i][2])}</p>${s.raw?partsHtml(s.raw,s.mi,s.i):''}<div class="two"><button class="alt" data-act="no">À revoir</button><button class="go" data-act="yes">Je savais</button></div>`;return}
@@ -369,14 +406,14 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
     case'paste':$('#mv').innerHTML='<label for="mt" style="display:block;margin:8px 0">Colle ici la progression copiée. Elle s’ajoute à celle de cet appareil.</label><textarea id="mt" rows="4" style="width:100%;font-size:16px"></textarea><p><button class="go" data-act="paste2">Ajouter</button> <span id="me"></span></p>';$('#mt').focus();return;
     case'paste2':try{const q=JSON.parse($('#mt').value.trim()),w={};if(!q||typeof q.w!=='object')throw 0;const ok=new Set(LEX.map(L=>L[0]));for(const k in q.w){const a=q.w[k];if(ok.has(k)&&Array.isArray(a)&&a.length===3&&a.every(Number.isFinite))w[k]=a}
       const g={};for(const k in q.g||{})if(LX[k]&&Array.isArray(q.g[k])&&q.g[k].every(Number.isFinite))g[k]=q.g[k];
-      if(!Object.keys(w).length&&!Object.keys(g).length)throw 0;merge({r:0,w,g});save();render();$('#mv').innerHTML='<p style="margin-top:8px">Progression ajoutée.</p>'}catch{$('#me').textContent='Ce texte n’est pas une progression valide. Recopie-le en entier.'}return;
+      if(!Object.keys(w).length&&!Object.keys(g).length)throw 0;merge({r:0,w,g,z:(Array.isArray(q.z)?q.z:[]).filter(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)&&a[2]>0)});save();render();$('#mv').innerHTML='<p style="margin-top:8px">Progression ajoutée.</p>'}catch{$('#me').textContent='Ce texte n’est pas une progression valide. Recopie-le en entier.'}return;
     case'reset':$('#rz').innerHTML='<b>Tout effacer, sans retour possible ?</b> <span class="row" style="margin-top:8px"><button class="go" style="background:light-dark(#c0271c,#a3261c)" data-act="reset2">Effacer</button><button class="alt" data-v="home">Annuler</button></span>';return;
-    case'reset2':P={r:Date.now(),w:{},g:{}};save();return go('home')}});
+    case'reset2':P={r:Date.now(),w:{},g:{},z:[]};save();return go('home')}});
 
 (async()=>{try{
   const J=f=>fetch(f).then(r=>r.json());const[a,b,c]=await Promise.all([J('lexique.json'),J('morph.json'),J('parachiot.json')]);LEX=a;MOR=b;PAR=c.par;CAL=c.cal;
   LEX.forEach((L,i)=>{if(L[5]!=='n'){TOT+=L[4];if(L[3])(FAM[L[3]]??=[]).push(i)}});for(const k in FAM)FAM[k].sort((x,y)=>LEX[y][4]-LEX[x][4]);
   const u=ls.get('ui',{}),w=thisWeek().p[0];const same=u.wk===w&&PAR[u.par];par=same?u.par:w;
-  await book(PAR[par][2]);ali=same?u.ali||0:0;view=same&&V[u.view]&&!['level','lesson','gq'].includes(u.view)?u.view:'home';render();connect();
+  await book(PAR[par][2]);ali=same?u.ali||0:0;view=same&&V[u.view]&&!['level','lesson','gq','quiz'].includes(u.view)?u.view:'home';render();connect();
  }catch(e){main.innerHTML='<div class="wrap"><h2>Le texte n’a pas pu être chargé</h2><p style="margin:8px 0 16px">Vérifie ta connexion, puis ferme et rouvre la page.</p></div>';console.error(e)}})();
 }
