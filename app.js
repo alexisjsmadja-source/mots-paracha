@@ -30,7 +30,7 @@ async function push(){if(!doc)return;if(busy){again=true;return}busy=true;
   try{const s=await doc.get();const old=s.exists?s.data().j:'';if(old)merge(JSON.parse(old));
     if(!s.metadata?.fromCache){const j=JSON.stringify(P);if(j!==old)await doc.set({j});cloud='cloud'}}catch{cloud='local'}
   busy=false;if(again){again=false;push()}}
-async function connect(){try{const db=await window.claude?.use?.('db'),u=await window.claude?.use?.('user');const id=await u?.id();if(!db||!id)return;
+async function connect(){window.claude?.use?.('sample').then(s=>{ask=s}).catch(()=>{});try{const db=await window.claude?.use?.('db'),u=await window.claude?.use?.('user');const id=await u?.id();if(!db||!id)return;
   doc=db.doc('data/users/'+id+'/progress');await push();if(view==='home'&&!dlg.open)render()}catch{}}
 addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);push()}});
 
@@ -101,15 +101,45 @@ function card(i,raw,mi,ref){const L=LEX[i],n=isName(i),here=view!=='chap'&&T[PAR
   dlg.innerHTML=`<div class="sh"><button class="x" data-close aria-label="Fermer">×</button>
   <div class="he big">${raw?colored(raw,mi,i):L[1]}</div>
   ${raw?partsHtml(raw,mi,i):`<p style="text-align:center;font-size:20px;font-weight:600;margin-bottom:12px">${esc(L[2])}</p>`}
-  ${raw?rulesHtml(mi):''}${raw?`<p>Forme du dictionnaire : <span class="he" style="font-size:22px">${L[1]}</span></p>`:''}
+  ${ref&&ref[3]!=null?'<div id="vt" class="vt"><p class="soft">Chargement des traductions…</p></div>':''}${raw?rulesHtml(mi):''}${raw?`<p>Forme du dictionnaire : <span class="he" style="font-size:22px">${L[1]}</span></p>`:''}
   <p class="soft">${[L[4]&&`${pl(L[4],'fois','fois')} dans la Torah${here?` (${here} dans ${PAR[par][0]})`:''}`,L[8][0]&&`${pl(L[8][0],'fois','fois')} dans les Nevim`,L[8][1]&&`${pl(L[8][1],'fois','fois')} dans les Ketouvim`].filter(Boolean).join(', ')}.${n?'':' '+stat(i)+'.'}</p>
   <div class="row" style="margin-top:10px">${occBtn(i,raw)}</div>
   <div class="row" style="margin:14px 0">${sayBtn(raw||L[1],i)}${n?'':acq(i)?`<button class="alt" data-set="0" data-i="${i}">À réapprendre</button>`:`<button class="go" data-set="9" data-i="${i}">Je le connais</button>${box(i)<0?`<button class="alt" data-set="0" data-i="${i}">À apprendre</button>`:''}`}</div>
   ${fam.length?`<h3>Même racine <span class="he">${[...L[3]].join('־')}</span></h3><div class="fam">${fam.map(j=>`<button data-lem="${j}"><span class="he">${LEX[j][1]}</span><small>${esc(short(LEX[j][2])||LEX[j][2])}</small></button>`).join('')}</div>`:''}
   ${L[6].length>1?`<h3 style="margin-top:18px">Formes les plus fréquentes</h3><div class="fam">${L[6].map(f=>`<span class="he" style="font-size:22px">${f[0].replace(/[\/־]/g,'')}<small style="font-family:'Instrument Sans',sans-serif"> ${f[2]}</small></span>`).join('')}</div>`:''}
   <p class="small" style="margin-top:14px">${ref?`<a style="color:var(--link)" href="https://www.sefaria.org/${SEF[ref[0]]}.${ref[1]}.${ref[2]}" target="_blank" rel="noopener">Vérifier ce verset sur Sefaria</a>`:''}</p></div>`;
-  if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;if(ref&&ref[3]!=null)sense(ref[0],ref[1],ref[2],ref[3],i);else vq++}
 dlg.addEventListener('close',()=>{document.querySelector('.w.on')?.classList.remove('on')});
+
+/* ---------- le verset traduit et Rachi ---------- */
+// tr-LIVRE.json : [ch, v, Rabbinat, Cahen] ; rachi-LIVRE.json : [ch, v, [[mots commentés, texte hébreu, français], …]]
+const TR=[],RA=[];let ask=null,vq=0;
+const side=async(A,b,p)=>A[b]||(A[b]=new Map((await getJ(p+BK[b]+'.json')).map(x=>[x[0]+':'+x[1],x])));
+const IRR={dire:'dis dit dites disait disant dirent dira diras diront dirai',faire:'fais fait faits faite fit firent fera feras feront ferai faisait faisant',venir:'viens vient vint vinrent venu venus venue viendra viendront venait',entrer:'',aller:'va vais vas alla allait allaient allerent ira iras iront irai allez allons',voir:'vois voit vit virent vu vue verra verras verront voyant voyait voyez',prendre:'prends prend prit prirent pris prise prendra prenez prenait prenant',mettre:'mets met mit mirent mis mise mettra',savoir:'sais sait sut savait su saura sache',connaitre:'connais connait connu connut connaissait',mourir:'meurs meurt mourut moururent mort mourra mourir',entendre:'entends entend entendit entendu entendra',envoyer:'envoie envoies enverrai enverra',etre:'',sortir:'sors sort sortit sortirent sorti sortis',craindre:'crains craint craignit craignirent craignait craignaient',tenir:'tient tint',ecrire:'ecrit ecrivit',descendre:'descendit descendu descends',naitre:'naquit ne',batir:'batit batirent bati',mordre:'',vivre:'vit vecut vecurent vivra vivront vivre',servir:'sert servit servirent servira',battre:'battu battit battus bat'};
+function hl(t,g){const S=new Set,V=[];norm(g.replace(/\([^)]*\)/g,'')).split(/[^a-z]+/).forEach(w=>{if(w.length<3||STOP.has(w))return;S.add(stem(w));(IRR[w]||'').split(' ').forEach(x=>x&&S.add(stem(x)));if(/[^aeiouy].*er$/.test(w)&&w.length>4)V.push(w.slice(0,-2))});
+  const ok=w=>{const n=norm(w);return S.has(stem(n))||V.some(r=>n.startsWith(r)&&/^(e|es|ent|ez|ons|ai|as|a|ait|ais|aient|ions|iez|ames|at|erent|ant|er|era|eras|erai|eront|erez|erons|ees?)$/.test(n.slice(r.length)))};
+  return t.split(/([^\p{L}]+)/u).map(w=>/\p{L}/u.test(w)&&ok(w)?`<mark>${esc(w)}</mark>`:esc(w)).join('')}
+// Positions, dans le verset, des mots que Rachi commente
+function dhPos(dh,v){const k=s=>{const n=nrm(s);return n?skel(n):''},q=dh.split(/[\s־]+/).map(k).filter(x=>x&&x!=='גו'),w=v[2].split(' ').map(k);let best=[];
+  for(let a=0;a<w.length&&q.length;a++){let n=0;while(n<q.length&&w[a+n]===q[n])n++;if(n>best.length)best=Array.from({length:n},(_,x)=>a+x)}return best}
+const rCache=ls.get('rfr',{}),rKey=(b,c,v,n)=>[b,c,v,n].join(':');
+const rashiHtml=(x,b,c,v,n)=>{const f=x[2]||rCache[rKey(b,c,v,n)];return`<div class="ra"><p class="he" style="font-size:21px"><b>${esc(x[0])}</b>${f?'':' '+esc(x[1])}</p>${f?`<p>${esc(f)}</p><details><summary class="small">Texte hébreu de Rachi</summary><p class="he" style="font-size:20px">${esc(x[1])}</p></details>`:ask?`<button class="alt small" data-rf="${b},${c},${v},${n}">Mettre en français avec Claude</button>`:''}</div>`};
+// Remplit la zone « Dans ce verset » ; j = position du mot, ou null pour tout le verset
+async function sense(b,c,v,j,i){const me=++vq,box=()=>me===vq&&dlg.open?$('#vt'):null,k=c+':'+v,k2=b===3&&k==='25:19'?'26:1':k;let t,r;
+  try{[t,r]=await Promise.all([side(TR,b,'tr-'),b<5?side(RA,b,'rachi-'):null])}catch{const e=box();if(e)e.innerHTML='<p class="soft small">Traductions indisponibles sans connexion pour ce livre.</p>';return}
+  await book(b);const e=box();if(!e)return;const V=T[b].find(x=>x[0]===c&&x[1]===v),q=t.get(k2),cs=r?.get(k2)?.[2]||[],g=i==null?'':LEX[i][2],mine=[],other=[];
+  cs.forEach((x,n)=>(j!=null&&dhPos(x[0],V).includes(j)?mine:other).push(rashiHtml(x,b,c,v===19&&k2!==k?1:v,n)));const rk=k2.replace(':','.');
+  e.innerHTML=`<h3>Dans ce verset</h3>${q?.[2]?`<p class="tr">${hl(q[2],g)}</p><p class="soft small">Bible du Rabbinat, 1899 · ${BF[b]} ${c}:${v}</p>`:''}${q?.[3]?`<p class="tr">${hl(q[3],g)}</p><p class="soft small">Samuel Cahen, 1831</p>`:''}
+  ${b<5?j==null?cs.length?`<h3 style="margin-top:16px">Rachi</h3>${other.join('')}`:'<p class="soft" style="margin-top:14px">Rachi ne commente pas ce verset.</p>':`${mine.length?`<h3 style="margin-top:16px">Rachi sur ce mot</h3>${mine.join('')}`:`<p class="soft" style="margin-top:14px">Rachi ne commente pas ce mot${other.length?' en particulier':''}.</p>`}${other.length?`<details style="margin-top:8px"><summary>${other.length>1?`Les ${other.length} autres commentaires`:'L’autre commentaire'} de Rachi sur ce verset</summary>${other.join('')}</details>`:''}`:''}
+  ${ask&&j!=null?`<p style="margin-top:12px"><button class="alt" data-ex2="${b},${c},${v},${j}">Expliquer ce mot ici avec Claude</button></p><div id="xp" role="status"></div>`:''}
+  ${cs.length?`<p class="small" style="margin-top:12px"><a style="color:var(--link)" href="https://www.sefaria.org/Rashi_on_${SEF[b]}.${rk}" target="_blank" rel="noopener">Rachi sur Sefaria</a></p>`:''}`}
+function verseCard(b,c,v){const V=T[b].find(x=>x[0]===c&&x[1]===v);dlg.innerHTML=`<div class="sh"><button class="x" data-close aria-label="Fermer">×</button><h3>${BF[b]} ${c}:${v}</h3><p class="he" style="font-size:25px;line-height:1.9;margin:10px 0 14px">${V[2].split(' ').map(shape).join(' ').replace(/־ /g,'־')}׃</p><div id="vt"><p class="soft">Chargement des traductions…</p></div></div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;sense(b,c,v,null,null)}
+const senseBtn=(raw,mi,i,b,v,j)=>`<button class="alt" data-sn="${b},${v[0]},${v[1]},${j}">Sens dans le verset et Rachi</button>`;
+async function claudeSay(btn,out,prompt,done){btn.disabled=true;out.textContent='Claude réfléchit…';try{const r=await ask([{role:'user',content:prompt}],{onText:({text})=>{out.textContent=text}});out.textContent=r.text;if(!r.truncated)done?.(r.text)}catch(e){out.textContent=e?.code==='rate_limited'?'Limite atteinte pour le moment. Réessaie plus tard.':'Claude n’a pas pu répondre. Réessaie plus tard.';btn.disabled=false}}
+function rashiFr(btn){const[b,c,v,n]=btn.dataset.rf.split(',').map(Number),x=RA[b].get(c+':'+v)[2][n],p=document.createElement('p');btn.after(p);
+  claudeSay(btn,p,`Traduis en français clair ce commentaire de Rachi sur ${BF[b]} ${c}:${v}, pour une personne qui apprend l’hébreu. Reste fidèle au sens, sans rien ajouter. Résume les longues démonstrations de grammaire. Réponds seulement par la traduction, en texte simple.\n\nMots commentés : ${x[0]}\nRachi : ${x[1]}\nTraduction du verset : ${TR[b].get(c+':'+v)?.[2]||''}`,t=>{rCache[rKey(b,c,v,n)]=t;ls.set('rfr',rCache);btn.remove()})}
+function explain(btn){const[b,c,v,j]=btn.dataset.ex2.split(',').map(Number),V=T[b].find(x=>x[0]===c&&x[1]===v),k=c+':'+v,w=bare(V[2].split(' ')[j]),q=TR[b].get(k)||[],cs=RA[b]?.get(k)?.[2]||[];
+  claudeSay(btn,$('#xp'),`Explique en français, en 3 phrases au plus, ce que veut dire le mot « ${w} » dans ce verset précis (${BF[b]} ${c}:${v}) : son sens dans le contexte, et la nuance par rapport à son sens courant « ${LEX[V[3][j]][2]} ». Appuie-toi sur Rachi s’il est donné ; si les commentateurs divergent ou si tu n’es pas sûr, dis-le. N’attribue rien à un commentateur qui n’est pas cité ici. Texte simple.\n\nVerset : ${V[2].split(' ').map(bare).join(' ')}\nRabbinat : ${q[2]||''}\nCahen : ${q[3]||''}\nRachi : ${cs.map(x=>x[0]+' : '+x[1]).join('\n')||'pas de commentaire fourni'}`)}
 
 /* ---------- tous les passages d'un mot ---------- */
 let C=null,BACK=null,HIT=null,CH=null;
@@ -163,16 +193,16 @@ function home(){const vs=verses(par),x=pct(vs),w=thisWeek(),[m,g]=goal(),due=due
   <p class="soft small" style="margin-top:14px">${cloud==='cloud'?'Progression enregistrée sur ton compte, retrouvée sur tes autres appareils.':'Progression enregistrée sur cet appareil.'} Calendrier de la diaspora. Les pourcentages ne comptent pas les noms propres.</p>
   <p class="row" style="margin-top:10px"><button class="alt" data-act="copy">Copier ma progression</button><button class="alt" data-act="paste">Reprendre une progression</button></p><div id="mv" role="status"></div>
   ${seen||Object.keys(P.g||{}).length?'<p id="rz"><button class="small" style="color:var(--red)" data-act="reset">Effacer ma progression</button></p>':''}
-  <p class="soft small" style="margin-top:8px">Texte : codex de Leningrad ; analyse des mots : Open Scriptures Hebrew Bible (CC BY 4.0). Sens français rédigés par Claude, à vérifier en cas de doute.</p></section></div>`}
+  <p class="soft small" style="margin-top:8px">Texte : codex de Leningrad ; analyse des mots : Open Scriptures Hebrew Bible (CC BY 4.0). Traductions des versets : Bible du Rabbinat (1899) et Samuel Cahen (1831), via Sefaria. Rachi : édition Rosenbaum et Silbermann et « On Your Way », via Sefaria. Sens des mots et résumés français de Rachi rédigés par Claude, à vérifier en cas de doute.</p></section></div>`}
 
 /* ---------- lecture ---------- */
 const toolsHtml=t=>`<div class="tools"><div class="wrap">${BACK?'<button class="chip" data-act="back" style="font-weight:700">‹ Retour</button>':`<button class="chip" data-v="home" aria-label="Retour à la paracha">‹ ${t}</button>`}${[['new','Aide : mots nouveaux'],['all','Tout'],['no','Sans aide']].map(([k,l])=>`<button class="chip" data-aide="${k}" aria-pressed="${O.aide===k}">${l}</button>`).join('')}<button class="chip" data-opt="voy" aria-pressed="${O.voy}">Voyelles</button><button class="chip" data-opt="taam" aria-pressed="${O.taam}">Téamim</button><button class="chip" data-fs="-3" aria-label="Texte plus petit">A−</button><button class="chip" data-fs="3" aria-label="Texte plus grand">A+</button></div></div>`;
-const versesHtml=vs=>vs.map((v,n)=>{const ws=v[2].split(' ');const hv=HIT&&HIT.c===v[0]&&HIT.v===v[1];return`<div class="v${hv?' hit':''}"><span class="num">${v[0]}:${v[1]}</span>${ws.map((r,j)=>{const i=v[3][j],k=acq(i),nm=isNm(i),h=O.aide==='all'||(O.aide==='new'&&!k);
+const versesHtml=vs=>vs.map((v,n)=>{const ws=v[2].split(' ');const hv=HIT&&HIT.c===v[0]&&HIT.v===v[1];return`<div class="v${hv?' hit':''}"><button class="num" data-vn="${n}" aria-label="Traduction et Rachi, verset ${v[0]}:${v[1]}">${v[0]}:${v[1]}</button>${ws.map((r,j)=>{const i=v[3][j],k=acq(i),nm=isNm(i),h=O.aide==='all'||(O.aide==='new'&&!k);
     return`<button class="w${hv&&(HIT.js?HIT.js.includes(j):i===HIT.i)?' me':''}${nm?' nm':''}${k||nm?' ok':''}" data-w="${n},${j}"><span>${shape(r)}${j===ws.length-1?'׃':''}</span>${h?`<small>${esc(hint(r,v[4][j],i))}</small>`:''}</button>`}).join('')}${v[5]?`<span class="num">${v[5]}</span>`:''}</div>`}).join('');
 // Un chapitre des Nevim ou des Ketouvim
 function chap(){const[b,c]=CH,vs=T[b].filter(v=>v[0]===c),n=NCH[b],go=(b,c,t,k)=>`<button class="${k}" data-ch="${b},${c}">${t}</button>`;
   main.innerHTML=`${toolsHtml('Accueil')}
-  <div class="wrap" style="--fs:${O.fs}px"><h2>${BF[b]}, ${b===26?'psaume':'chapitre'} ${c}</h2><p class="soft" style="margin-bottom:10px">Touche un mot pour l’ouvrir. Les mots absents de la Torah gardent toujours leur traduction.</p>
+  <div class="wrap" style="--fs:${O.fs}px"><h2>${BF[b]}, ${b===26?'psaume':'chapitre'} ${c}</h2><p class="soft" style="margin-bottom:10px">Touche un mot pour l’ouvrir, ou un numéro de verset pour sa traduction. Les mots absents de la Torah gardent toujours leur traduction.</p>
   ${versesHtml(vs)}
   <div class="row" style="margin-top:20px">${c<n?go(b,c+1,'Chapitre suivant','go'):b<38?go(b+1,1,BF[b+1],'go'):''}${c>1?go(b,c-1,'Chapitre précédent','alt'):''}</div></div>`;
   main._vs=vs;main._b=b}
@@ -180,7 +210,7 @@ async function openChap(b,c,btn){const t=btn?.textContent;if(btn&&!T[b])btn.text
   if(btn&&t)btn.textContent=t;if(btn&&!btn.isConnected)return;CH=[b,c];HIT=null;O.nk=[b,c];opt();if(BACK||view==='chap'){render();main.scrollTop=0}else go('chap')}
 function read(){const vs=verses(par,ali),b=PAR[par][2],A=PAR[par][3][ali];
   main.innerHTML=`${toolsHtml(PAR[par][0])}
-  <div class="wrap" style="--fs:${O.fs}px"><h2>${BACK?PAR[par][0]+', ':''}${ali+1}${ali?'ᵉ':'ʳᵉ'} aliya</h2><p class="soft" style="margin-bottom:10px">${BF[b]} ${A[0]}:${A[1]} à ${A[2]}:${A[3]}. Touche un mot pour l’ouvrir.</p>
+  <div class="wrap" style="--fs:${O.fs}px"><h2>${BACK?PAR[par][0]+', ':''}${ali+1}${ali?'ᵉ':'ʳᵉ'} aliya</h2><p class="soft" style="margin-bottom:10px">${BF[b]} ${A[0]}:${A[1]} à ${A[2]}:${A[3]}. Touche un mot pour l’ouvrir, ou un numéro de verset pour sa traduction et Rachi.</p>
   ${versesHtml(vs)}
   <div class="row" style="margin-top:20px">${ali<6?`<button class="go" data-ali="${ali+1}">Aliya suivante</button>`:''}${ali?`<button class="alt" data-ali="${ali-1}">Aliya précédente</button>`:''}</div></div>`;
   main._vs=vs;main._b=b}
@@ -218,7 +248,7 @@ function options(i){const kind=j=>(MOR[LEX[j][6][0][1]].split('/').find(x=>'VNA'
 function step(){if(S.p>=S.q.length)return end();const s=S.q[S.p],i=s.i,L=LEX[i];s.o??=occ(i);const raw=s.o?s.o[0][2].split(' ')[s.o[1]]:null,mi=s.o?s.o[0][4][s.o[1]]:0;s.raw=raw;s.mi=mi;
   const head=`<div class="row" style="flex-wrap:nowrap"><button class="small soft" data-act="quit">Quitter</button><div class="bar" style="flex:1"><i style="width:${S.p/S.q.length*100}%"></i></div></div>`;
   let h='';
-  if(s.t==='intro')h=`<div class="face"><p>Mot nouveau</p><div class="he">${L[1]}</div><p style="font-size:22px;font-weight:600">${esc(L[2])}</p></div>${s.o?ctxHtml(s.o)+partsHtml(raw,mi,i):''}<p class="soft">${pl(L[4],'fois','fois')} dans la Torah.</p><div class="row">${sayBtn(raw||L[1],i)}${occBtn(i,raw)}</div><div class="two"><button class="alt" data-act="skip">Déjà connu</button><button class="go" data-act="next">Suivant</button></div>`;
+  if(s.t==='intro')h=`<div class="face"><p>Mot nouveau</p><div class="he">${L[1]}</div><p style="font-size:22px;font-weight:600">${esc(L[2])}</p></div>${s.o?ctxHtml(s.o)+partsHtml(raw,mi,i):''}<p class="soft">${pl(L[4],'fois','fois')} dans la Torah.</p><div class="row">${sayBtn(raw||L[1],i)}${s.o?senseBtn(raw,mi,i,PAR[par][2],s.o[0],s.o[1]):''}${occBtn(i,raw)}</div><div class="two"><button class="alt" data-act="skip">Déjà connu</button><button class="go" data-act="next">Suivant</button></div>`;
   else if(s.t==='he'){s.op??=options(i);h=`<div class="face"><p>Quel mot veut dire…</p><p style="font-size:28px;font-weight:700;padding:18px 0">${esc(L[2])}</p></div><div class="opts" style="grid-template-columns:1fr 1fr">${s.op.map(j=>`<button class="he" data-op="${j}">${LEX[j][1]}</button>`).join('')}</div><div id="fb"></div>`}
   else{h=`<div class="face"><p>${s.t==='flip'?'T’en souviens-tu ?':'Que veut dire ce mot ?'}</p><div class="he">${raw?plain(raw).replace(/[\/־]/g,''):L[1]}</div></div>${s.o?ctxHtml(s.o):''}`;
     if(s.t==='flip')h+=`<div id="fb"><button class="go" style="width:100%" data-act="show">Voir la réponse</button></div>`;
@@ -232,7 +262,7 @@ function grade(ok){const s=S.q[S.p],i=s.i,L=LEX[i];if(s.done)return;s.done=1;
   else if(!ok)put(i,1,today()+1)}
 function answer(btn){const s=S.q[S.p];if(s.done)return;const j=+btn.dataset.op,ok=j===s.i;grade(ok);
   main.querySelectorAll('[data-op]').forEach(b=>{if(+b.dataset.op===s.i)b.classList.add('good');else if(b===btn)b.classList.add('bad')});
-  $('#fb').innerHTML=`<p style="font-weight:700;color:var(${ok?'--ok':'--red'});margin-bottom:4px" role="status">${ok?'Exact':'C’était : '+esc(LEX[s.i][2])+'. Ce mot va revenir.'}</p>${s.raw&&s.t!=='he'?partsHtml(s.raw,s.mi,s.i):''}<button class="go" style="width:100%" data-act="next">Continuer</button><p style="margin-top:10px">${occBtn(s.i,s.raw)}</p>`;
+  $('#fb').innerHTML=`<p style="font-weight:700;color:var(${ok?'--ok':'--red'});margin-bottom:4px" role="status">${ok?'Exact':'C’était : '+esc(LEX[s.i][2])+'. Ce mot va revenir.'}</p>${s.raw&&s.t!=='he'?partsHtml(s.raw,s.mi,s.i):''}<button class="go" style="width:100%" data-act="next">Continuer</button><div class="row" style="margin-top:10px">${s.o?senseBtn(s.raw,s.mi,s.i,PAR[par][2],s.o[0],s.o[1]):''}${occBtn(s.i,s.raw)}</div>`;
   $('#fb [data-act=next]').focus({preventScroll:true});$('#fb').scrollIntoView({block:'nearest'})}
 function end(){const n=S.N.filter(i=>!S.skip.has(i)),x=pct(verses(par));const all=[...S.due,...S.N];
   main.innerHTML=`<div class="wrap"><h2>${all.length?'Séance terminée':'Rien à revoir pour l’instant'}</h2><p style="margin:8px 0 16px">${all.length?`${[n.length&&pl(n.length,'mot nouveau','mots nouveaux'),S.due.length&&pl(S.due.length,'mot revu','mots revus')].filter(Boolean).join(', ')||'Tout était déjà connu'}. ${x>S.base?`Tu passes de ${p100(S.base)} à ${p100(x)} de ${PAR[par][0]}.`:'Les mots nouveaux reviennent demain : une réussite de plus et ils seront acquis.'}`:'Choisis un nombre de mots nouveaux pour continuer.'}</p>
@@ -484,10 +514,14 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
   if(d.say)return say(d.t,+d.say);
   if(d.set){const n=+d.set,i=+d.i;n===9?put(i,9,0):put(i,0,today());dlg.close();if(S&&view==='learn'||view==='gq'||view==='lesson')return;const y=main.scrollTop;view==='lex'?lexList():render();main.scrollTop=y;return}
   if(d.les){if(dlg.open)dlg.close();LN=d.les;return go('lesson')}
-  if(d.ex){const x=main._ex[+d.ex];return card(x.i,x.raw,x.mi,[PAR[par][2],x.v[0],x.v[1]])}
+  if(d.ex){const x=main._ex[+d.ex];return card(x.i,x.raw,x.mi,[PAR[par][2],x.v[0],x.v[1],x.j])}
   if(d.go)return gans(b);
   if(d.qa)return qans(b);
   if(d.qo){O[d.qo]=d.qo==='qn'?+d.qv:d.qv;opt();const y=main.scrollTop;quiz();main.scrollTop=y;return}
+  if(d.sn){const[b,c,v,j]=d.sn.split(',').map(Number),V=T[b].find(x=>x[0]===c&&x[1]===v);return card(V[3][j],V[2].split(' ')[j],V[4][j],[b,c,v,j])}
+  if(d.vn){const v=main._vs[+d.vn];return verseCard(main._b,v[0],v[1])}
+  if(d.rf)return rashiFr(b);
+  if(d.ex2)return explain(b);
   if(d.occ)return occOpen(+d.occ,d.t);
   if(d.fj){const o=R.list[+d.fj];return jump({...o,js0:o.js})}
   if(d.fs2){R.s=+d.fs2;R.b=-1;R.n=30;return found()}
@@ -497,12 +531,12 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
   if(d.cb){C.b=+d.cb;C.n=30;return occList(true)}
   if(d.cx){C.ex=d.cx==='1';C.n=30;return occList(true)}
   if(d.ref)return jump(C.list[+d.ref]);
-  if(d.lem){if(d.t){const o=C?.r?.find(o=>o.js.some(j=>o.v[2].split(' ')[j]===d.t)),k=o?.js.find(j=>o.v[2].split(' ')[j]===d.t);if(o)return card(+d.lem,d.t,o.v[4][k],[o.b,o.v[0],o.v[1]])}return card(+d.lem)}
+  if(d.lem){if(d.t){const o=C?.r?.find(o=>o.js.some(j=>o.v[2].split(' ')[j]===d.t)),k=o?.js.find(j=>o.v[2].split(' ')[j]===d.t);if(o)return card(+d.lem,d.t,o.v[4][k],[o.b,o.v[0],o.v[1],k])}return card(+d.lem)}
   if(d.v)return go(d.v);
   if(d.ch){const[x,y]=d.ch.split(',').map(Number);return openChap(x,y,b)}
   if(d.act==='nkgo')return openChap(+$('#nkb').value,+$('#nkc').value,b);
   if(d.ali){ali=+d.ali;return go('read')}
-  if(d.w){const[n,j]=d.w.split(',').map(Number),v=main._vs[n];b.classList.add('on');return card(v[3][j],v[2].split(' ')[j],v[4][j],[main._b,v[0],v[1]])}
+  if(d.w){const[n,j]=d.w.split(',').map(Number),v=main._vs[n];b.classList.add('on');return card(v[3][j],v[2].split(' ')[j],v[4][j],[main._b,v[0],v[1],j])}
   if(d.aide)return keep(()=>{O.aide=d.aide;opt()});
   if(d.opt)return keep(()=>{O[d.opt]=!O[d.opt];if(d.opt==='taam'&&O.taam)O.voy=true;opt()});
   if(d.fs)return keep(()=>{O.fs=Math.min(46,Math.max(20,O.fs+ +d.fs));opt()});
