@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Les mots de la paracha</title>
+<meta name="description" content="Apprendre les mots de la Torah pour comprendre la paracha sans traduction.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Paracha"><meta name="theme-color" content="#1448a8">
+<style>
+@font-face{font-family:"Instrument Sans";font-weight:400;font-display:swap;src:url(instrument-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:600;font-display:swap;src:url(instrument-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:700;font-display:swap;src:url(instrument-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Noto Serif Hebrew";font-weight:400;font-display:swap;src:url(noto-serif-hebrew-hebrew-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Noto Serif Hebrew";font-weight:600;font-display:swap;src:url(noto-serif-hebrew-hebrew-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Noto Serif Hebrew";font-weight:800;font-display:swap;src:url(noto-serif-hebrew-hebrew-800-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1326);--ink:light-dark(#111a2c,#eef2fb);--soft:light-dark(#566178,#a9b5cf);--line:light-dark(#d8deea,#283553);--blue:light-dark(#1448a8,#143c8c);--link:light-dark(#1448a8,#8fb6ff);--wash:light-dark(#eaf1fd,#152343);--red:light-dark(#c0271c,#ff8d7f);--purple:light-dark(#7d1f6d,#e79bda);--ok:light-dark(#17714a,#6fd6a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;overflow-x:clip;-webkit-overflow-scrolling:touch}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.2}h3{font-size:17px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.he{font-family:"Noto Serif Hebrew","SBL Hebrew","Times New Roman",serif;direction:rtl;unicode-bidi:isolate}
+.wrap{max-width:860px;margin:auto;padding:22px max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
+.soft{color:var(--soft)}.small{font-size:14px}
+.go{background:var(--blue);color:#fff;font-weight:600;border-radius:12px;padding:12px 20px}
+.alt{background:var(--wash);color:var(--link);font-weight:600;border-radius:12px;padding:12px 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.top{background:var(--blue);color:#fff}.top .wrap{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:26px}
+.top .he{font-size:clamp(60px,17vw,120px);font-weight:800;line-height:1.15;text-align:right}
+.top h1{font-size:clamp(30px,8vw,46px);line-height:1.05}.top .bar{background:#ffffff40;height:12px;border-radius:6px;margin:14px 0 8px}.top .bar i{background:#fff}
+.pct{font-size:22px;font-weight:700}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;max-width:100%}
+.ali{display:grid;grid-template-columns:104px 1fr 48px;gap:12px;align-items:center;width:100%;text-align:left;padding:13px 0;border-bottom:1px solid var(--line)}
+.ali b{display:block}.ali em{font-style:normal;font-weight:600;text-align:right}
+section+section{margin-top:32px}.card{background:var(--wash);border-radius:16px;padding:18px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+nav button{padding:8px 0;font-size:14px;color:var(--soft);display:grid;justify-items:center;gap:2px}
+nav b{font:600 20px/1.1 "Noto Serif Hebrew",serif}
+nav [aria-current=page]{color:var(--link);font-weight:700;box-shadow:inset 0 3px var(--link)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="main"><div class="top"><div class="wrap"><p>Chargement du texte de la Torah…</p><div class="he">תורה</div><h1>Les mots de la paracha</h1></div></div>
+</main>
+<style>
+/* lecture */
+.tools{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.tools .wrap{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px;display:flex;gap:6px;align-items:center;overflow-x:auto}
+.chip{flex:none;border:1px solid var(--line);border-radius:22px;padding:0 14px;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.v{display:flex;flex-wrap:wrap;direction:rtl;align-items:flex-start;gap:4px 1px;padding:8px 0;border-bottom:1px solid var(--line)}
+.num{font:600 14px/2.4 "Instrument Sans",sans-serif;color:var(--link);padding-left:8px;direction:ltr}
+.w{display:inline-flex;flex-direction:column;align-items:center;padding:0 4px;min-height:0;border-radius:8px;max-width:150px}
+.w:active,.w.on{background:var(--wash)}
+.w span{font-family:"Noto Serif Hebrew",serif;font-size:var(--fs,28px);line-height:1.75;white-space:nowrap}
+.w small{font-size:13px;line-height:1.2;color:var(--red);direction:ltr;text-align:center;max-width:96px;padding-bottom:5px}
+.w.nm span{font-weight:600}.w.ok small{color:var(--soft)}
+/* fiche */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:86%;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;overflow-y:auto}
+dialog::backdrop{background:#0009}
+.sh{padding:14px 18px calc(22px + env(safe-area-inset-bottom))}
+.big{font-size:52px;line-height:1.6;text-align:center;font-weight:600}
+.pre{color:var(--red)}.suf{color:var(--purple)}
+.parts{list-style:none;margin:6px 0 14px;padding:0}.parts li{display:grid;grid-template-columns:1fr 96px;gap:12px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.parts .he{font-size:28px;text-align:right}.parts b{display:block}
+.fam{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fam button{background:var(--wash);border-radius:12px;padding:4px 12px;text-align:center}.fam .he{font-size:21px;display:block;line-height:1.5}.fam small{font-size:13px;color:var(--soft)}
+.x{position:sticky;top:8px;float:right;width:44px;font-size:26px;line-height:1;background:var(--wash);border-radius:50%}
+/* séance */
+.ses{min-height:100%;display:flex;flex-direction:column;gap:14px}
+.face{background:var(--blue);color:#fff;border-radius:20px;padding:20px 16px;text-align:center}
+.face .he{font-size:clamp(54px,16vw,84px);font-weight:600;line-height:1.6}
+.ctx{font-size:23px;line-height:1.9;text-align:center}.ctx mark{background:none;color:var(--red);font-weight:800}
+.opts{display:grid;gap:10px}.opts button{border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;min-height:54px}
+.opts .he{font-size:28px;line-height:1.4}.opts .good{border-color:var(--ok);background:light-dark(#e2f5eb,#133a2b)}.opts .bad{border-color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.lvl button{border:2px solid var(--line);border-radius:14px;padding:4px 4px 8px;display:grid;align-content:start;min-height:92px}.lvl .he{font-size:27px;text-align:center}.lvl small{font-size:13px;line-height:1.2;color:var(--soft)}
+.lvl [aria-pressed=true]{border-color:var(--ok);background:light-dark(#e2f5eb,#133a2b)}
+/* lexique */
+input[type=search]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:17px}
+.lx{display:grid;grid-template-columns:1fr auto;gap:12px;width:100%;text-align:left;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}.lx .he{font-size:27px}.lx b{display:block;font-weight:600}
+.scr{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+/* clés */
+.k{display:grid;grid-template-columns:76px 1fr;gap:4px 14px;border-bottom:1px solid var(--line);padding:10px 0;align-items:center}.k>.he{font-size:32px;text-align:center;line-height:1.5}.k .he{line-height:1.5}.k p .he{font-size:22px}
+</style>
+<nav aria-label="Rubriques" id="nav">
+<button data-v="home" aria-current="page"><b aria-hidden="true">פ</b>Paracha</button><button data-v="learn"><b aria-hidden="true">ל</b>Apprendre</button><button data-v="lex"><b aria-hidden="true">מ</b>Lexique</button><button data-v="keys"><b aria-hidden="true">ש</b>Clés</button></nav>
+<dialog id="dlg" aria-label="Fiche du mot"></dialog>
+<script src="app.js"></script>
+<script>navigator.serviceWorker?.register("sw.js").catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script>
+</body></html>
