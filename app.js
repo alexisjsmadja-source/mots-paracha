@@ -1,6 +1,6 @@
 // Les mots de la paracha — tout le code de l'appli.
 // Données : lexique.json [clé, hébreu, sens, racine, nb, 'n' si nom propre, formes[[forme, morph, nb]], versets[[livre,ch,v]]]
-//           gen…deut.json [ch, v, texte (préfixes/suffixes séparés par « / »), index lexique, index morph, פ ou ס]
+//           gen…deut.json [ch, v, texte (préfixes/suffixes séparés par « / »), index lexique, index morph, פ ou ס]
 {
 const $=s=>document.querySelector(s),main=$('#main'),dlg=$('#dlg');
 const BK=['gen','exod','lev','num','deut'],BF=['Genèse','Exode','Lévitique','Nombres','Deutéronome'],SEF=['Genesis','Exodus','Leviticus','Numbers','Deuteronomy'];
@@ -22,7 +22,8 @@ const drop=i=>{P.w[LEX[i][0]]=[-1,0,Date.now()];save()};
 function save(){ls.set('prog',P);clearTimeout(timer);timer=setTimeout(push,1500)}
 function merge(q){if(!q)return;const r=Math.max(P.r||0,q.r||0),w={};
   for(const s of[P.w,q.w||{}])for(const k in s)if(s[k][2]>r&&(!w[k]||s[k][2]>w[k][2]))w[k]=s[k];
-  P={r,w};ls.set('prog',P)}
+  const g={};for(const s of[P.g||{},q.g||{}])for(const k in s)if(s[k][1]>r&&(!g[k]||s[k][0]>g[k][0]))g[k]=s[k];
+  P={r,w,g};ls.set('prog',P)}
 async function push(){if(!doc)return;if(busy){again=true;return}busy=true;
   try{const s=await doc.get();const old=s.exists?s.data().j:'';if(old)merge(JSON.parse(old));
     if(!s.metadata?.fromCache){const j=JSON.stringify(P);if(j!==old)await doc.set({j});cloud='cloud'}}catch{cloud='local'}
@@ -49,13 +50,13 @@ const short=g=>g.split(';')[0].replace(/\([^)]*\)/g,'').split(',')[0].replace(/[
 const PRE={'ו':['et','et'],'ה':['le, la, les','le'],'ב':['dans, en, avec','dans'],'ל':['à, pour','à'],'מ':['de, depuis','de'],'כ':['comme','comme'],'ש':['que, qui','que']};
 const PO={'1cs':['mon, ma, mes','moi','mon'],'2ms':['ton, ta, tes (à un homme)','toi','ton'],'2fs':['ton, ta, tes (à une femme)','toi','ton'],'3ms':['son, sa, ses (à lui)','lui','son'],'3fs':['son, sa, ses (à elle)','elle','son'],'1cp':['notre, nos','nous','notre'],'2mp':['votre, vos','vous','votre'],'2fp':['votre, vos (féminin)','vous','votre'],'3mp':['leur, leurs','eux','leur'],'3fp':['leur, leurs (à elles)','elles','leur']};
 const PE={'1cs':'je','2ms':'tu (masc.)','2fs':'tu (fém.)','3ms':'il','3fs':'elle','3cs':'il / elle','1cp':'nous','2mp':'vous','2fp':'vous (fém.)','3mp':'ils','3fp':'elles','3cp':'ils / elles','2cp':'vous','2cs':'tu'};
-const BI={q:'paal',N:'nifal (souvent passif)',p:'piel (souvent intensif)',P:'poual (passif du piel)',h:'hifil (souvent « faire faire »)',H:'houfal (passif du hifil)',t:'hitpael (souvent réfléchi)',v:'hichtafel (réfléchi)'};
-const TE={p:'passé',q:'vav + passé, à lire au futur',i:'futur',w:'vav + futur, à lire au passé (récit)',h:'volonté : « que je… »',j:'souhait : « qu’il… »',v:'impératif',r:'participe : en train de…',s:'participe passif : … (fait)',a:'infinitif d’insistance',c:'infinitif'};
+const BI={q:'paal',N:'nifal (souvent passif)',p:'piel (souvent intensif)',P:'poual (passif du piel)',h:'hifil (souvent « faire faire »)',H:'houfal (passif du hifil)',t:'hitpael (souvent réfléchi)',v:'hichtafel (réfléchi)'};
+const TE={p:'passé',q:'vav + passé, à lire au futur',i:'futur',w:'vav + futur, à lire au passé (récit)',h:'volonté : « que je… »',j:'souhait : « qu’il… »',v:'impératif',r:'participe : en train de…',s:'participe passif : … (fait)',a:'infinitif d’insistance',c:'infinitif'};
 const GE={m:'masculin',f:'féminin',b:'masc. ou fém.',c:'commun'},NB={s:'singulier',p:'pluriel',d:'duel (paire)'};
 const mainIx=ms=>{let k=ms.length-1;while(k>0&&ms[k][0]==='S')k--;return k};
 function gram(m){const t=m[0],u=m[1];
   if(t==='V'){const f=m[2],pg='pqiwhjv'.includes(f)?PE[m.slice(3,6)]:'';return'Verbe, '+(BI[u]||'forme rare')+' · '+(TE[f]||'')+(pg?' · '+pg:'rs'.includes(f)?' · '+[GE[m[3]],NB[m[4]]].filter(Boolean).join(' '):'')}
-  if(t==='N'){if(u==='p')return'Nom propre';if(u==='g')return'Nom de peuple ou de famille';return'Nom '+[GE[m[2]],NB[m[3]]].filter(Boolean).join(' ')+(m[4]==='c'?' · état construit : « … de »':'')}
+  if(t==='N'){if(u==='p')return'Nom propre';if(u==='g')return'Nom de peuple ou de famille';return'Nom '+[GE[m[2]],NB[m[3]]].filter(Boolean).join(' ')+(m[4]==='c'?' · état construit : « … de »':'')}
   if(t==='A')return(u==='c'?'Nombre ':u==='o'?'Nombre ordinal ':'Adjectif ')+[GE[m[2]],NB[m[3]]].filter(Boolean).join(' ');
   return{R:'Préposition',C:'Conjonction',D:'Adverbe',P:'Pronom',T:'Particule'}[t]||''}
 function parse(raw,mi,i){const s=raw.replace('־','').split('/'),ms=MOR[mi].split('/');
@@ -74,6 +75,7 @@ function hint(raw,mi,i){const q=parse(raw,mi,i),m=q.find(x=>x.k==='main'),p=q.fi
   const M=MOR[mi].split('/'),v=M[mainIx(M)];let t=m.s;
   if(s)t=s.n?s.s+' '+t:LEX[i][0]==='853'?s.s:t+' '+s.s;
   if(v[0]==='V'&&'pqiwhj'.includes(v[2])){const e=PE[v.slice(3,6)];if(e)t='('+e.replace(/ [(\/].*/,'')+') '+t}
+  if(LEX[i][0]==='834 d')p.pop();
   return[...p,t].join(' ')}
 const colored=(raw,mi,i)=>parse(raw,mi,i).map(x=>`<span class="${x.k==='main'?'':x.k}">${plain(x.t)}</span>`).join('');
 const partsHtml=(raw,mi,i)=>`<ul class="parts">${parse(raw,mi,i).map(x=>`<li><span>${x.k==='main'?`<b>${esc(x.l)}</b><span class="soft small">${x.g}</span>`:`<b class="${x.k}">${x.l}</b><span class="soft small">${x.k==='pre'?'préfixe':'suffixe'}</span>`}</span><span class="he ${x.k==='main'?'':x.k}">${plain(x.t)}</span></li>`).join('')}</ul>`;
@@ -92,7 +94,7 @@ function card(i,raw,mi,ref){const L=LEX[i],n=isName(i),here=T[PAR[par][2]]?count
   dlg.innerHTML=`<div class="sh"><button class="x" data-close aria-label="Fermer">×</button>
   <div class="he big">${raw?colored(raw,mi,i):L[1]}</div>
   ${raw?partsHtml(raw,mi,i):`<p style="text-align:center;font-size:20px;font-weight:600;margin-bottom:12px">${esc(L[2])}</p>`}
-  ${raw?`<p>Forme du dictionnaire : <span class="he" style="font-size:22px">${L[1]}</span></p>`:''}
+  ${raw?rulesHtml(mi):''}${raw?`<p>Forme du dictionnaire : <span class="he" style="font-size:22px">${L[1]}</span></p>`:''}
   <p class="soft">${pl(L[4],'fois','fois')} dans la Torah${here?`, ${here} dans ${PAR[par][0]}`:''}${n?'':' · '+stat(i)}</p>
   <div class="row" style="margin:14px 0">${sayBtn(raw||L[1],i)}${n?'':acq(i)?`<button class="alt" data-set="0" data-i="${i}">À réapprendre</button>`:`<button class="go" data-set="9" data-i="${i}">Je le connais</button>${box(i)<0?`<button class="alt" data-set="0" data-i="${i}">À apprendre</button>`:''}`}</div>
   ${fam.length?`<h3>Même racine <span class="he">${[...L[3]].join('־')}</span></h3><div class="fam">${fam.map(j=>`<button data-lem="${j}"><span class="he">${LEX[j][1]}</span><small>${esc(short(LEX[j][2])||LEX[j][2])}</small></button>`).join('')}</div>`:''}
@@ -114,11 +116,12 @@ function home(){const vs=verses(par),x=pct(vs),w=thisWeek(),[m,g]=goal(),due=due
   <div class="wrap"><section class="card">${seen?`<h2>${x>=1?'Tu as tous les mots de cette paracha':`${pl(m,'mot')} de plus et tu comprends ${g} % de ${PAR[par][0]}`}</h2><p class="soft" style="margin:6px 0 14px">${due?pl(due,'mot')+' à revoir aujourd’hui.':'Aucune révision en attente aujourd’hui.'}</p><div class="row"><button class="go" data-v="learn">Apprendre</button><button class="alt" data-act="level">Cocher les mots que je connais</button></div>`
    :`<h2>Commence par cocher les mots que tu connais</h2><p class="soft" style="margin:6px 0 14px">Deux minutes suffisent. L’appli saura ensuite quoi t’apprendre, et ne traduira plus ces mots dans le texte.</p><div class="row"><button class="go" data-act="level">Cocher mes mots</button><button class="alt" data-v="learn">Partir de zéro</button></div>`}</section>
   <section><h2>Lire la paracha</h2>${PAR[par][3].map((a,j)=>{const q=pct(verses(par,j));return`<button class="ali" data-ali="${j}"><span><b>${j+1}${j?'ᵉ':'ʳᵉ'} aliya</b><span class="soft small">${a[0]}:${a[1]} à ${a[2]}:${a[3]}</span></span><span class="bar"><i style="width:${q*100}%"></i></span><em>${p100(q)}</em></button>`}).join('')}</section>
+  ${(l=>l?`<section><h2 style="margin-bottom:4px">Grammaire</h2>${lesBtn(l)}</section>`:'')(LES.find(l=>!done(l.id)))}
   <section><label for="pick"><h3 style="margin-bottom:8px">Changer de paracha</h3></label><div class="row"><select id="pick">${BF.map((b,k)=>`<optgroup label="${b}">${PAR.map((p,j)=>p[2]===k?`<option value="${j}" ${j===par?'selected':''}>${p[0]}${w.p.includes(j)?' (cette semaine)':''}</option>`:'').join('')}</optgroup>`).join('')}</select>${cur?'':'<button class="alt" data-act="week">Cette semaine</button>'}</div></section>
   <section><h2>Dans toute la Torah</h2><p style="margin:6px 0 10px"><b>${p100(tk/TOT)}</b> du texte compris, avec ${pl(ac,'mot acquis','mots acquis')} sur ${LEX.filter(L=>L[5]!=='n').length.toLocaleString('fr-FR')}.</p><div class="bar"><i style="width:${tk/TOT*100}%"></i></div>
   <p class="soft small" style="margin-top:14px">${cloud==='cloud'?'Progression enregistrée sur ton compte, retrouvée sur tes autres appareils.':'Progression enregistrée sur cet appareil.'} Calendrier de la diaspora. Les pourcentages ne comptent pas les noms propres.</p>
   <p class="row" style="margin-top:10px"><button class="alt" data-act="copy">Copier ma progression</button><button class="alt" data-act="paste">Reprendre une progression</button></p><div id="mv" role="status"></div>
-  ${seen?'<p id="rz"><button class="small" style="color:var(--red)" data-act="reset">Effacer ma progression</button></p>':''}
+  ${seen||Object.keys(P.g||{}).length?'<p id="rz"><button class="small" style="color:var(--red)" data-act="reset">Effacer ma progression</button></p>':''}
   <p class="soft small" style="margin-top:8px">Texte : codex de Leningrad ; analyse des mots : Open Scriptures Hebrew Bible (CC BY 4.0). Sens français rédigés par Claude, à vérifier en cas de doute.</p></section></div>`}
 
 /* ---------- lecture ---------- */
@@ -197,27 +200,145 @@ function lex(){main.innerHTML=`<div class="wrap"><h2 style="margin-bottom:12px">
 main.addEventListener('input',e=>{if(e.target.id==='q'){F.q=e.target.value;F.n=60;lexList()}});
 main.addEventListener('change',async e=>{if(e.target.id==='pick'){await setPar(+e.target.value);render();main.scrollTop=0}});
 
-/* ---------- clés ---------- */
-const K=(t,a)=>`<section><h2>${t[0]}</h2><p class="soft" style="margin:6px 0 4px">${t[1]}</p>${a.map(([h,l,x])=>`<div class="k"><span class="he">${h}</span><p><b>${l}</b><br><span class="soft">${x}</span></p></div>`).join('')}</section>`,H=s=>`<span class="he">${s}</span>`;
-function keys(){main.innerHTML=`<div class="wrap">`+
-K(['Les petites lettres collées devant','Plus d’un mot de la Torah sur trois commence par l’une d’elles. Retire-les, et le mot connu apparaît.'],[['וְ','et','Le plus fréquent : 13 768 fois. '+H('וְהָאָרֶץ')+' et la terre'],['הַ','le, la, les','7 450 fois. '+H('הַמֶּלֶךְ')+' le roi'],['לְ','à, pour','4 419 fois. '+H('לְאַבְרָהָם')+' à Avraham'],['בְּ','dans, en, avec','3 520 fois. '+H('בְּרֵאשִׁית')+' au commencement'],['מִ','de, depuis','1 599 fois. '+H('מִמִּצְרַיִם')+' d’Égypte'],['כְּ','comme','568 fois. '+H('כַּחוֹל')+' comme le sable'],['הֲ','est-ce que ?','95 fois. '+H('הֲשֹׁמֵר אָחִי אָנֹכִי')+' suis-je le gardien de mon frère ?']])+
-K(['Le vav qui inverse le temps','C’est la clé des récits : devant un verbe, le vav fait souvent basculer le temps.'],[['וַיֹּאמֶר','et il dit','Sans vav, '+H('יֹאמַר')+' veut dire « il dira ». Avec '+H('וַ')+', on passe au passé.'],['וְאָהַבְתָּ','et tu aimeras','Sans vav, '+H('אָהַבְתָּ')+' veut dire « tu as aimé ». Avec '+H('וְ')+', on passe au futur.']])+
-K(['Les terminaisons : à qui ?','Exemple avec le mot '+H('אָב')+', père, ou '+H('יָד')+', main.'],[['־ִי','mon, ma','<span class="he">אָבִי</span> mon père'],['־ְךָ','ton, ta','<span class="he">יָדְךָ</span> ta main'],['־וֹ','son, sa (à lui)','<span class="he">יָדוֹ</span> sa main'],['־ָהּ','son, sa (à elle)','<span class="he">יָדָהּ</span> sa main'],['־ֵנוּ','notre','<span class="he">אָבִינוּ</span> notre père'],['־כֶם','votre','<span class="he">אֲבִיכֶם</span> votre père'],['־ָם','leur','<span class="he">יָדָם</span> leur main'],['־ָה','vers','Sans accent sur la fin : <span class="he">מִצְרַיְמָה</span> vers l’Égypte']])+
-K(['Qui fait l’action ?','Au passé, la marque est à la fin ; au futur, elle est au début. Exemple : garder, '+H('שָׁמַר')+'.'],[['שָׁמַרְתִּי','j’ai gardé','futur : '+H('אֶשְׁמֹר')+' je garderai'],['שָׁמַרְתָּ','tu as gardé','futur : '+H('תִּשְׁמֹר')+' tu garderas'],['שָׁמַר','il a gardé','futur : '+H('יִשְׁמֹר')+' il gardera'],['שָׁמְרָה','elle a gardé','futur : '+H('תִּשְׁמֹר')+' elle gardera'],['שָׁמַרְנוּ','nous avons gardé','futur : '+H('נִשְׁמֹר')+' nous garderons'],['שְׁמַרְתֶּם','vous avez gardé','futur : '+H('תִּשְׁמְרוּ')+' vous garderez'],['שָׁמְרוּ','ils ont gardé','futur : '+H('יִשְׁמְרוּ')+' ils garderont']])+
-K(['Une racine, plusieurs formes de verbe','La même racine change de sens selon son moule, le binyan.'],[['אָכַל','paal : manger','L’action simple.'],['נֶאֱכַל','nifal : être mangé','Souvent le passif, repérable au noun.'],['דִּבֶּר','piel : parler','La lettre du milieu porte un point.'],['הֶאֱכִיל','hifil : faire manger','Un hé devant, et souvent « faire faire ».'],['הִתְהַלֵּךְ','hitpael : aller et venir','Souvent une action sur soi-même.']])+
-K(['Deux noms collés : « … de »','Le premier nom se raccourcit, et « de » n’est jamais écrit.'],[['בֵּית','la maison de','<span class="he">בַּיִת</span> devient <span class="he">בֵּית יַעֲקֹב</span> la maison de Yaakov'],['בְּנֵי','les fils de','<span class="he">בָּנִים</span> devient <span class="he">בְּנֵי יִשְׂרָאֵל</span> les fils d’Israël'],['דְּבַר','la parole de','<span class="he">דָּבָר</span> devient <span class="he">דְּבַר מֹשֶׁה</span> la parole de Moché']])+'</div>'}
+/* ---------- leçons de grammaire ---------- */
+// Dans les exemples, [ ] entoure les lettres à mettre en couleur.
+const H=s=>`<span class="he">${s.replace(/\[/g,'<span class="pre">').replace(/\]/g,'</span>')}</span>`;
+// q(x) renvoie la bonne réponse pour un mot du texte, ou null s'il ne convient pas à l'exercice.
+// x : m = code du mot principal, pre = nb de préfixes, suf = code du suffixe, raw, i
+const WHO={'1cs':'je','2ms':'tu','2fs':'tu (féminin)','3ms':'il','3fs':'elle','1cp':'nous','2mp':'vous','3mp':'ils','3cp':'ils'};
+// Pluriels de forme mais pas de sens (Dieu, eau, ciel, visage, vie) : hors exercices.
+const FIX=x=>['430','136','4325','8064','6440','2416 e'].includes(LEX[x.i][0]);
+const LES=[
+{id:'genre',g:'Les noms',t:'Masculin et féminin',d:'Reconnaître le genre d’un mot',
+ p:['En hébreu, tout est masculin ou féminin : il n’y a pas de neutre. Le genre n’est pas toujours le même qu’en français.','Le masculin n’a pas de marque. Le féminin se termine le plus souvent par '+H('[־ָה]')+' ou par '+H('[־ת]')+'.'],
+ r:[['אִישׁ','un homme','masculin, sans marque'],['אִשָּׁ[ה]','une femme','féminin en '+H('־ָה')],['בְּהֵמָ[ה]','un animal','féminin en '+H('־ָה')],['בְּרִי[ת]','une alliance','féminin en '+H('־ת')]],
+ n:'À retenir : certains mots sont féminins sans le montrer, comme '+H('אֶרֶץ')+' terre, '+H('עִיר')+' ville, '+H('נֶפֶשׁ')+' âme. À l’inverse, '+H('לַיְלָה')+' nuit finit en '+H('־ָה')+' mais est masculin.',
+ ask:'Masculin ou féminin ?',o:['Masculin','Féminin'],q:x=>x.m[0]==='N'&&x.m[1]==='c'&&!x.suf&&x.m[4]!=='d'&&!FIX(x)?{m:'Masculin',f:'Féminin'}[x.m[2]]:null},
+{id:'nombre',g:'Les noms',t:'Singulier et pluriel',d:'Un seul, plusieurs, ou une paire',
+ p:['Au pluriel, le masculin prend '+H('[־ִים]')+' et le féminin prend '+H('[־וֹת]')+'.','Il existe aussi une forme pour les paires, surtout pour le corps : '+H('[־ַיִם]')+'.'],
+ r:[['סוּס','un cheval',H('סוּסִ[ים]')+' des chevaux'],['תּוֹרָה','une loi',H('תּוֹר[וֹת]')+' des lois'],['יָד','une main',H('יָדַ[יִם]')+' deux mains'],['יוֹם','un jour',H('יָמִ[ים]')+' des jours : les voyelles peuvent changer']],
+ n:'Des exceptions très courantes : '+H('אָבוֹת')+' pères est masculin malgré '+H('־וֹת')+', et '+H('נָשִׁים')+' femmes est féminin malgré '+H('־ִים')+'. Et '+H('מַיִם')+' eau, '+H('שָׁמַיִם')+' ciel, '+H('פָּנִים')+' visage n’ont pas de singulier. Devant un autre nom, '+H('־ִים')+' se raccourcit en '+H('־ֵי')+' : '+H('בְּנֵי יִשְׂרָאֵל')+'.',
+ ask:'Singulier, pluriel ou paire ?',o:['Singulier','Pluriel','Paire'],q:x=>x.m[0]==='N'&&x.m[1]==='c'&&!x.suf&&!FIX(x)?{s:'Singulier',p:'Pluriel',d:'Paire'}[x.m[3]]:null},
+{id:'prefixes',g:'Les noms',t:'Les petites lettres collées devant',d:'Et, le, à, dans, de, comme',
+ p:['Plus d’un mot de la Torah sur trois commence par l’une d’elles. Retire-les, et le mot connu apparaît.'],
+ r:[['[וְ]','et',H('[וְ]הָאָרֶץ')+' et la terre. Se lit aussi '+H('וּ')],['[הַ]','le, la, les',H('[הַ]מֶּלֶךְ')+' le roi'],['[לְ]','à, pour',H('[לְ]אַבְרָהָם')+' à Avraham'],['[בְּ]','dans, en, avec',H('[בְּ]רֵאשִׁית')+' au commencement'],['[מִ]','de, depuis',H('[מִ]מִּצְרַיִם')+' d’Égypte'],['[כְּ]','comme',H('[כַּ]חוֹל')+' comme le sable'],['[הֲ]','est-ce que ?',H('[הֲ]שֹׁמֵר אָחִי אָנֹכִי')+' suis-je le gardien de mon frère ?']],
+ n:'Le « le » se cache souvent : '+H('בְּ')+' + '+H('הַ')+' devient '+H('בַּ')+'. Ainsi '+H('בְּמִדְבָּר')+' veut dire « dans un désert » et '+H('בַּמִּדְבָּר')+' « dans le désert ».',
+ ask:'Que veut dire la première lettre ?',o:['et','le, la, les','à, pour','dans, en, avec','de, depuis','comme'],q:x=>x.pre===1&&LEX[x.i][0]!=='834 d'&&x.p0!=='Rd'&&x.p0!=='Ti'&&x.p0!=='Tr'?{'ו':'et','ה':'le, la, les','ל':'à, pour','ב':'dans, en, avec','מ':'de, depuis','כ':'comme'}[cons(x.raw)[0]]:null},
+{id:'adjectif',g:'Les noms',t:'L’adjectif suit le nom',d:'Grand, grande, grands, grandes',
+ p:['L’adjectif se place après le nom, et prend le même genre et le même nombre.','Si le nom porte '+H('[הַ]')+', l’adjectif le porte aussi.'],
+ r:[['גָּדוֹל','grand',H('גּוֹי גָּדוֹל')+' une grande nation'],['גְּדֹלָ[ה]','grande',H('עִיר גְּדֹלָה')+' une grande ville'],['גְּדֹלִ[ים]','grands',H('גּוֹיִם גְּדֹלִים')+' de grandes nations'],['גְּדֹל[וֹת]','grandes',H('עָרִים גְּדֹלֹת')+' de grandes villes']],
+ n:'Compare : '+H('[הָ]עִיר [הַ]גְּדֹלָה')+' la grande ville, et '+H('[הָ]עִיר גְּדֹלָה')+' la ville est grande. Le verbe « être » au présent ne s’écrit pas.',
+ ask:'À quelle forme est cet adjectif ?',o:['Masculin singulier','Féminin singulier','Masculin pluriel','Féminin pluriel'],q:x=>x.m[0]==='A'&&x.m[1]==='a'&&!x.suf?{ms:'Masculin singulier',fs:'Féminin singulier',mp:'Masculin pluriel',fp:'Féminin pluriel'}[x.m.slice(2,4)]:null},
+{id:'possession',g:'Les noms',t:'Mon, ton, son',d:'La terminaison dit à qui c’est',
+ p:['Là où le français met un mot devant, l’hébreu colle une terminaison à la fin.'],
+ r:[['[־ִי]','mon, ma',H('אָבִ[י]')+' mon père'],['[־ְךָ]','ton, ta',H('יָדְ[ךָ]')+' ta main'],['[־וֹ]','son, sa (à lui)',H('יָד[וֹ]')+' sa main. Après une voyelle : '+H('אָבִי[ו]')+' son père'],['[־ָהּ]','son, sa (à elle)',H('יָדָ[הּ]')+' sa main'],['[־ֵנוּ]','notre',H('אָבִי[נוּ]')+' notre père'],['[־כֶם]','votre',H('אֲבִי[כֶם]')+' votre père'],['[־ָם]','leur',H('יָדָ[ם]')+' leur main. Aussi '+H('־הֶם')],['[־ָה]','vers (un lieu)',H('מִצְרַיְמָ[ה]')+' vers l’Égypte']],
+ n:'Un '+H('י')+' juste avant la terminaison annonce souvent un pluriel : '+H('בִּנְךָ')+' ton fils, '+H('בָּנֶ[י]ךָ')+' tes fils. Les mêmes terminaisons se collent aux petits mots : '+H('לִי')+' à moi, '+H('לוֹ')+' à lui, '+H('אֹתָם')+' eux.',
+ ask:'À qui est-ce ?',o:['à moi','à toi','à lui','à elle','à nous','à vous','à eux'],q:x=>x.m[0]==='N'&&x.suf?{'Sp1cs':'à moi','Sp2ms':'à toi','Sp2fs':'à toi','Sp3ms':'à lui','Sp3fs':'à elle','Sp1cp':'à nous','Sp2mp':'à vous','Sp3mp':'à eux'}[x.suf]:null},
+{id:'construit',g:'Les noms',t:'Deux noms collés : « … de »',d:'La maison de, les fils de',
+ p:['Pour dire « la maison de Yaakov », l’hébreu met les deux noms côte à côte. Le mot « de » ne s’écrit pas.','Le premier nom se raccourcit souvent.'],
+ r:[['בֵּית','la maison de',H('בַּיִת')+' devient '+H('[בֵּית] יַעֲקֹב')+' la maison de Yaakov'],['בְּנֵי','les fils de',H('בָּנִים')+' devient '+H('[בְּנֵי] יִשְׂרָאֵל')+' les fils d’Israël'],['דְּבַר','la parole de',H('דָּבָר')+' devient '+H('[דְּבַר] מֹשֶׁה')+' la parole de Moché'],['תּוֹרַת','la loi de',H('תּוֹרָה')+' devient '+H('[תּוֹרַת] הָעֹלָה')+' la loi de l’holocauste']],
+ n:'Le premier nom ne prend jamais '+H('הַ')+'. C’est le second qui le porte pour tout le groupe : '+H('בֶּן הַמֶּלֶךְ')+' le fils du roi.',
+ ask:'Ce mot veut-il dire « … de » ici ?',o:['Oui : « … de »','Non, mot seul'],q:x=>x.m[0]==='N'&&x.m[1]==='c'&&!x.suf?{c:'Oui : « … de »',a:'Non, mot seul'}[x.m[4]]:null},
+{id:'passe',g:'Les verbes',t:'Le passé',d:'La marque est à la fin',
+ p:['Le verbe hébreu part de trois lettres, la racine. Au passé, on ajoute une terminaison qui dit qui a fait l’action.','La forme « il » est la plus courte : c’est elle qu’on trouve dans le dictionnaire.'],
+ r:[['שָׁמַרְ[תִּי]','j’ai gardé','terminaison '+H('־תִּי')],['שָׁמַרְ[תָּ]','tu as gardé','au féminin : '+H('שָׁמַרְ[תְּ]')],['שָׁמַר','il a gardé','aucune terminaison'],['שָׁמְרָ[ה]','elle a gardé','terminaison '+H('־ָה')],['שָׁמַרְ[נוּ]','nous avons gardé','terminaison '+H('־נוּ')],['שְׁמַרְ[תֶּם]','vous avez gardé','terminaison '+H('־תֶּם')],['שָׁמְר[וּ]','ils, elles ont gardé','terminaison '+H('־וּ')]],
+ n:'Le mot « je » ou « tu » n’est pas nécessaire : la terminaison suffit.',
+ ask:'Qui a fait l’action ?',o:['je','tu','il','elle','nous','vous','ils'],q:x=>x.m[0]==='V'&&x.m[2]==='p'&&!x.suf&&x.p0!=='C'?({je:'je',tu:'tu','tu (féminin)':'tu',il:'il',elle:'elle',nous:'nous',vous:'vous',ils:'ils'})[WHO[x.m.slice(3,6)]]:null},
+{id:'futur',g:'Les verbes',t:'Le futur',d:'La marque est au début',
+ p:['Au futur, une lettre se place devant la racine : '+H('[א]')+' je, '+H('[ת]')+' tu ou elle, '+H('[י]')+' il, '+H('[נ]')+' nous. Au pluriel, « vous » et « ils » ajoutent '+H('[וּ]')+' à la fin.'],
+ r:[['[אֶ]שְׁמֹר','je garderai','commence par '+H('א')],['[תִּ]שְׁמֹר','tu garderas','au féminin : '+H('[תִּ]שְׁמְרִ[י]')],['[יִ]שְׁמֹר','il gardera','commence par '+H('י')],['[תִּ]שְׁמֹר','elle gardera','la même forme que « tu » : le contexte décide'],['[נִ]שְׁמֹר','nous garderons','commence par '+H('נ')],['[תִּ]שְׁמְר[וּ]','vous garderez',H('ת')+' devant, '+H('וּ')+' à la fin'],['[יִ]שְׁמְר[וּ]','ils garderont',H('י')+' devant, '+H('וּ')+' à la fin']],
+ n:'Ce temps sert aussi à commander et à interdire : '+H('לֹא תִּגְנֹב')+', mot à mot « tu ne voleras pas », veut dire « ne vole pas ».',
+ ask:'Qui fera l’action ?',o:['je','tu','il','elle','nous','vous','ils'],q:x=>x.m[0]==='V'&&x.m[2]==='i'&&!x.suf&&x.p0!=='C'?({je:'je',tu:'tu','tu (féminin)':'tu',il:'il',elle:'elle',nous:'nous',vous:'vous',ils:'ils'})[WHO[x.m.slice(3,6)]]:null},
+{id:'present',g:'Les verbes',t:'Le présent',d:'Celui qui fait',
+ p:['Le présent se comporte comme un adjectif : il indique le genre et le nombre, mais pas la personne. Il n’a que quatre formes.','Il se reconnaît souvent au son « o » après la première lettre.'],
+ r:[['שֹׁמֵר','qui garde (un homme)','je garde, tu gardes, il garde'],['שֹׁמֶ[רֶת]','qui garde (une femme)','je garde, tu gardes, elle garde'],['שֹׁמְרִ[ים]','qui gardent (des hommes)','nous gardons, vous gardez, ils gardent'],['שֹׁמְר[וֹת]','qui gardent (des femmes)','nous gardons, vous gardez, elles gardent']],
+ n:'Dans la Torah, cette forme décrit une action en cours, ou celui qui la fait : '+H('הַשֹּׁמֵר')+' celui qui garde, le gardien. Pour les autres moules de verbe, elle commence souvent par '+H('מְ')+' : '+H('[מְ]דַבֵּר')+' qui parle.',
+ ask:'Passé, présent ou futur ?',o:['Passé','Présent','Futur'],q:x=>x.m[0]==='V'&&!x.suf&&x.p0!=='C'?{p:'Passé',r:'Présent',i:'Futur'}[x.m[2]]:null},
+{id:'vav',g:'Les verbes',t:'Le vav qui inverse le temps',d:'La clé des récits de la Torah',
+ p:['Dans un récit, le « et » collé au verbe change son temps. Une forme de futur se lit au passé, et une forme de passé se lit au futur.'],
+ r:[['יֹאמַר','il dira',H('[וַ]יֹּאמֶר')+' et il dit : on raconte'],['יֵלֵךְ','il ira',H('[וַ]יֵּלֶךְ')+' et il alla'],['אָהַבְתָּ','tu as aimé',H('[וְ]אָהַבְתָּ')+' et tu aimeras : on commande'],['שָׁמְרוּ','ils ont gardé',H('[וְ]שָׁמְרוּ')+' et ils garderont']],
+ n:'Le signe pour le récit : '+H('[וַ]')+' avec un « a », suivi d’un point dans la lettre d’après. Devant '+H('א')+', il devient '+H('וָ')+'.',
+ ask:'Ce verbe se lit-il au passé ou au futur ?',o:['Au passé','Au futur'],q:x=>x.m[0]==='V'&&x.pre===1&&!x.suf?{w:'Au passé',q:'Au futur'}[x.m[2]]:null},
+{id:'ordre',g:'Les verbes',t:'L’ordre et l’infinitif',d:'Garde ! et garder',
+ p:['L’ordre ressemble au futur, sans sa première lettre. L’infinitif, « garder », porte le plus souvent un '+H('[לִ]')+' devant.'],
+ r:[['שְׁמֹר','garde !','à un homme'],['שִׁמְרִ[י]','garde !','à une femme'],['שִׁמְר[וּ]','gardez !','à plusieurs'],['[לִ]שְׁמֹר','garder, pour garder','infinitif'],['[בְּ]שׇׁמְרִי','quand je garde','l’infinitif avec '+H('בְּ')+' se traduit par « quand »']],
+ n:'Pour interdire, on ne se sert pas de l’ordre mais du futur : '+H('אַל תִּירָא')+' ne crains pas (maintenant), '+H('לֹא תִּרְצָח')+' tu n’assassineras pas (jamais). Et '+H('לֵאמֹר')+', très fréquent, est l’infinitif de « dire » : il annonce une parole, comme deux points.',
+ ask:'Ordre, infinitif ou futur ?',o:['Ordre','Infinitif','Futur'],q:x=>x.m[0]==='V'&&!x.suf?{v:'Ordre',c:'Infinitif',i:'Futur'}[x.m[2]]:null},
+{id:'binyan',g:'Les verbes',t:'Les moules du verbe (binyanim)',d:'Manger, être mangé, faire manger',
+ p:['La même racine change de sens selon son moule, le binyan. En voici cinq à reconnaître. Les deux autres, poual et houfal, sont les passifs du piel et du hifil.'],
+ r:[['אָכַל','paal : manger','L’action simple. Le plus fréquent.'],['[נֶ]אֱכַל','nifal : être mangé','Souvent le passif. Un '+H('נ')+' devant au passé.'],['דִּ[בֶּ]ר','piel : parler','Un point dans la lettre du milieu, quand elle peut le porter.'],['[הֶ]אֱכִיל','hifil : faire manger','Un '+H('ה')+' devant au passé, souvent « faire faire ».'],['[הִתְ]הַלֵּךְ','hitpael : aller et venir',H('הִתְ')+' devant, souvent une action sur soi-même.']],
+ n:'Au futur, le '+H('ה')+' disparaît, mais une voyelle le trahit : '+H('[יַ]אֲכִיל')+' il fera manger, avec un « a ».',
+ ask:'Quel est le moule de ce verbe ?',o:['Paal','Nifal','Piel','Hifil','Hitpael'],q:x=>x.m[0]==='V'?{q:'Paal',N:'Nifal',p:'Piel',h:'Hifil',t:'Hitpael'}[x.m[1]]:null},
+{id:'racines',g:'Les verbes',t:'Quand une lettre disparaît',d:'Retrouver le verbe derrière la forme',
+ p:['Beaucoup de verbes très fréquents perdent une lettre de leur racine. C’est la principale raison pour laquelle un mot connu devient méconnaissable.'],
+ r:[['נָתַן','donner',H('יִתֵּן')+' il donnera : le '+H('נ')+' tombe, un point le remplace'],['יָשַׁב','s’asseoir, habiter',H('וַיֵּשֶׁב')+' et il habita : le '+H('י')+' de la racine tombe'],['הָלַךְ','aller',H('לֵךְ')+' va ! : le '+H('ה')+' tombe'],['לָקַח','prendre',H('וַיִּקַּח')+' et il prit : le '+H('ל')+' tombe'],['הָיָה','être',H('וַיְהִי')+' et il fut : le '+H('ה')+' final tombe'],['רָאָה','voir',H('וַיַּרְא')+' et il vit : le '+H('ה')+' final tombe'],['בּוֹא','venir',H('בָּא')+' il vint : le '+H('ו')+' du milieu disparaît'],['קוּם','se lever',H('וַיָּקׇם')+' et il se leva : le '+H('ו')+' du milieu disparaît']],
+ n:'S’il ne reste que deux lettres, essaie d’ajouter '+H('נ')+' ou '+H('י')+' au début, '+H('ו')+' au milieu, ou '+H('ה')+' à la fin. Autre piège : le '+H('י')+' du début devient souvent '+H('וֹ')+', comme '+H('יָצָא')+' sortir, '+H('הוֹצִיא')+' faire sortir.',
+ ask:'De quel verbe vient ce mot ?',o:null,q:x=>{if(x.m[0]!=='V')return null;const L=cons(LEX[x.i][1]).replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]),w=cons(x.raw).replace(/[ךםןףץ]/g,c=>'כמנפצ'['ךםןףץ'.indexOf(c)]);return L.length===3&&LEX[x.i][4]>25&&[...w].reduce((k,c)=>k+(c===L[k]),0)<3?String(x.i):null}}
+];
+const LX=Object.fromEntries(LES.map(l=>[l.id,l]));
+let LN=null,G=null;
+const best=id=>(P.g?.[id]||[-1])[0],done=id=>best(id)>=6;
+function info(v,j){const raw=v[2].split(' ')[j],ms=MOR[v[4][j]].split('/'),k=mainIx(ms),s=ms[ms.length-1];return{v,j,raw,mi:v[4][j],i:v[3][j],m:ms[k],pre:k,p0:ms[0],suf:k<ms.length-1?s:''}}
+const bare=r=>plain(r).replace(/[\/־]/g,'');
+// Mots utilisables : on écarte toute forme qui, dans le livre, admet deux réponses différentes.
+const POOL={};
+function pool(l){const b=PAR[par][2],key=l.id+b;if(!POOL[key]){const a=new Map;for(const v of T[b])for(let j=0;j<v[3].length;j++){const r=l.q(info(v,j));if(r==null)continue;const f=bare(v[2].split(' ')[j]);const s=a.get(f);s?s.add(r):a.set(f,new Set([r]))}
+    POOL[key]=a}
+  const a=POOL[key],by=(vs)=>{const o={};for(const v of vs)for(let j=0;j<v[3].length;j++){const x=info(v,j),r=l.q(x);if(r==null||a.get(bare(x.raw)).size>1)continue;x.r=r;(o[r]??=[]).push(x)}return o};
+  const here=by(verses(par)),all=by(T[b]);for(const r in all)if((here[r]||[]).length<3)here[r]=[...(here[r]||[]),...shuf(all[r]).slice(0,6)];return here}
+function pickQ(l,n){const o=pool(l),ks=shuf(Object.keys(o)),out=[],used=new Set;ks.forEach(k=>shuf(o[k]));let turn=0;
+  while(out.length<n&&turn<n*30){const k=ks[turn++%ks.length],x=o[k].pop();if(!x)continue;const f=bare(x.raw);if(used.has(f))continue;used.add(f);out.push(x)}return shuf(out)}
+const lesBtn=l=>`<button class="lx" data-les="${l.id}"><span><b>${l.t}</b><span class="soft small">${l.d}</span></span><span class="small" style="font-weight:600;color:var(${done(l.id)?'--ok':'--soft'})">${best(l.id)<0?'':done(l.id)?'Acquis':best(l.id)+' sur 8'}</span></button>`;
+function keys(){const n=LES.filter(l=>done(l.id)).length,nx=LES.find(l=>!done(l.id));
+  main.innerHTML=`<div class="wrap"><h2>Grammaire</h2><p class="soft" style="margin:6px 0 14px">${LES.length} leçons courtes, à suivre dans l’ordre ou selon tes besoins. Chacune finit par 8 questions sur de vrais mots de la Torah.</p>
+  <div class="card"><p style="margin-bottom:10px"><b>${pl(n,'leçon acquise','leçons acquises')} sur ${LES.length}</b></p><div class="bar"><i style="width:${n/LES.length*100}%"></i></div>${nx?`<button class="go" style="margin-top:16px" data-les="${nx.id}">${n||best(nx.id)>=0?'Continuer':'Commencer'} : ${nx.t}</button>`:''}</div>
+  ${['Les noms','Les verbes'].map(g=>`<section style="margin-top:28px"><h3>${g}</h3>${LES.filter(l=>l.g===g).map(lesBtn).join('')}</section>`).join('')}</div>`}
+function lesson(){const l=LX[LN],k=LES.indexOf(l),nx=LES[k+1],o=pool(l),ex=[];
+  const ks=l.o?l.o.filter(r=>o[r]?.length):shuf(Object.keys(o)).slice(0,4);for(const r of ks.slice(0,6)){const x=o[r].find(x=>!ex.some(y=>y.i===x.i))||o[r][0];if(x)ex.push(x)}main._ex=ex;
+  main.innerHTML=`<div class="wrap"><button class="chip" data-v="keys">‹ Grammaire</button><h2 style="margin:16px 0 10px;font-size:28px">${l.t}</h2>${l.p.map(p=>`<p class="gp">${p}</p>`).join('')}
+  <div style="margin:14px 0">${l.r.map(([h,a,b])=>`<div class="k"><span class="kh">${H(h)}</span><p><b>${a}</b><br><span class="soft">${b}</span></p></div>`).join('')}</div>
+  <div class="card gp">${l.n}</div>
+  <section style="margin-top:26px"><h3>Dans le texte</h3><p class="soft small">${PAR[par][0]} d’abord, sinon ailleurs dans ${BF[PAR[par][2]]}. Touche un mot pour l’ouvrir.</p>${ex.map((x,n)=>`<button class="lx" data-ex="${n}"><span><b>${l.o?x.r:esc(LEX[x.i][2])}</b><span class="soft small">${esc(hint(x.raw,x.mi,x.i))} · ${x.v[0]}:${x.v[1]}</span></span><span class="he">${bare(x.raw)}</span></button>`).join('')}</section>
+  <div class="row" style="margin-top:22px"><button class="go" data-act="gstart">M’exercer (8 questions)</button>${nx?`<button class="alt" data-les="${nx.id}">Leçon suivante</button>`:''}</div></div>`}
+function gstart(){G={l:LX[LN],q:pickQ(LX[LN],8),p:0,ok:0,bad:[]};view='gq';render();main.scrollTop=0}
+function gopts(x){const l=G.l;if(!l.o){const c=shuf(Object.keys(pool(l)).filter(r=>r!==x.r&&LEX[+r][2]!==LEX[x.i][2])).slice(0,3);return shuf([x.r,...c])}
+  if(l.o.length<=4)return l.o;let c=l.o.filter(r=>r!==x.r);if(l.id==='futur')c=c.filter(r=>!(x.r==='tu'&&r==='elle')&&!(x.r==='elle'&&r==='tu'));c=shuf(c).slice(0,3);return l.o.filter(r=>r===x.r||c.includes(r))}
+function gq(){if(!G)return keys();if(G.p>=G.q.length)return gend();const x=G.q[G.p],l=G.l;x.op??=gopts(x);
+  main.innerHTML=`<div class="wrap ses"><div class="row" style="flex-wrap:nowrap"><button class="small soft" data-les="${l.id}">Quitter</button><div class="bar" style="flex:1"><i style="width:${G.p/G.q.length*100}%"></i></div></div>
+  <div class="face"><p>${l.ask}</p><div class="he">${bare(x.raw)}</div>${l.o?`<p>${esc(LEX[x.i][2])}</p>`:''}</div>${ctxHtml([x.v,x.j])}
+  <div class="opts"${x.op.length>3||x.op.length===2?' style="grid-template-columns:1fr 1fr"':''}>${x.op.map((r,n)=>`<button data-go="${n}"${l.o?'':' class="he"'}>${l.o?r:LEX[+r][1]}</button>`).join('')}</div><div id="fb"></div></div>`;main.scrollTop=0}
+function gans(b){const x=G.q[G.p];if(x.done)return;x.done=1;const r=x.op[+b.dataset.go],ok=r===x.r;ok?G.ok++:G.bad.push(x);
+  main.querySelectorAll('[data-go]').forEach(c=>{if(x.op[+c.dataset.go]===x.r)c.classList.add('good');else if(c===b)c.classList.add('bad')});
+  const nm=G.l.o?x.r:LEX[x.i][1]+', '+LEX[x.i][2];
+  $('#fb').innerHTML=`<p style="font-weight:700;color:var(${ok?'--ok':'--red'})" role="status">${ok?'Exact':'C’était : '+esc(nm)}</p>${partsHtml(x.raw,x.mi,x.i)}<button class="go" style="width:100%" data-act="gnext">Continuer</button>`;
+  $('#fb [data-act]').focus({preventScroll:true});$('#fb').scrollIntoView({block:'nearest'})}
+function gend(){const l=G.l,n=G.q.length,s=n?Math.round(G.ok/n*8):0;if(!G.saved){G.saved=1;P.g??={};if(s>=best(l.id)){P.g[l.id]=[s,Date.now()];save()}}
+  const nx=LES[LES.indexOf(l)+1];main._ex=G.bad;
+  main.innerHTML=`<div class="wrap"><h2>${G.ok} sur ${n}${s>=6?' : leçon acquise':''}</h2><p style="margin:8px 0 16px">${s>=6?'Tu peux passer à la suite.':'Relis la leçon puis réessaie : elle est acquise à partir de 6 bonnes réponses. Les questions changent à chaque fois.'}</p>
+  <div class="row">${s>=6&&nx?`<button class="go" data-les="${nx.id}">Suivante : ${nx.t}</button>`:`<button class="go" data-les="${l.id}">Relire la leçon</button>`}<button class="alt" data-act="gstart">Refaire 8 questions</button></div>
+  ${G.bad.length?`<section style="margin-top:24px"><h3>À revoir</h3>${G.bad.map((x,k)=>`<button class="lx" data-ex="${k}"><span><b>${l.o?x.r:esc(LEX[x.i][2])}</b><span class="soft small">${esc(hint(x.raw,x.mi,x.i))}</span></span><span class="he">${bare(x.raw)}</span></button>`).join('')}</section>`:''}</div>`}
+// Leçons utiles pour comprendre une forme précise, affichées sur la fiche d'un mot.
+function rules(mi){const ms=MOR[mi].split('/'),k=mainIx(ms),m=ms[k],suf=k<ms.length-1,r=[];
+  if(m[0]==='V'){r.push({p:'passe',i:'futur',r:'present',s:'present',w:'vav',q:'vav',v:'ordre',c:'ordre',a:'ordre',j:'futur',h:'futur'}[m[2]],'binyan')}
+  if(m[0]==='N'&&m[1]==='c'){r.push(suf?'possession':m[4]==='c'?'construit':m[3]==='s'?'genre':'nombre')}
+  if(m[0]==='A'&&m[1]==='a')r.push('adjectif');if(k>0&&m[0]!=='V')r.push('prefixes');
+  return[...new Set(r.filter(Boolean))].slice(0,2)}
+const rulesHtml=mi=>{const r=rules(mi);return r.length?`<p class="soft small" style="margin-bottom:6px">Comprendre cette forme</p><div class="row" style="margin-bottom:14px">${r.map(id=>`<button class="chip" data-les="${id}">${LX[id].t}</button>`).join('')}</div>`:''};
 
 /* ---------- navigation ---------- */
-const V={home,read,learn,lex,keys,level};
-function render(){V[view]();document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(view==='read'||view==='level'?'home':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
-function go(v){view=v;render();main.scrollTop=0;ls.set('ui',{view:v==='level'?'home':v,par,ali,wk:thisWeek().p[0]})}
+const V={home,read,learn,lex,keys,level,lesson,gq};
+function render(){V[view]();document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(view==='read'||view==='level'?'home':view==='lesson'||view==='gq'?'keys':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
+function go(v){view=v;render();main.scrollTop=0;ls.set('ui',{view:v==='level'?'home':v==='lesson'?'keys':v,par,ali,wk:thisWeek().p[0]})}
 async function setPar(p){await book(PAR[p][2]);par=p;ali=0;S=null;ls.set('ui',{view,par,ali,wk:thisWeek().p[0]})}
 const opt=()=>ls.set('opt',O);
 const keep=f=>{const y=main.scrollTop;f();render();main.scrollTop=y};
 document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close();const b=e.target.closest('button');if(!b||!LEX)return;const d=b.dataset;
   if('close'in d)return dlg.close();
   if(d.say)return say(d.t,+d.say);
-  if(d.set){const n=+d.set,i=+d.i;n===9?put(i,9,0):put(i,0,today());dlg.close();if(S&&view==='learn')return;const y=main.scrollTop;view==='lex'?lexList():render();main.scrollTop=y;return}
+  if(d.set){const n=+d.set,i=+d.i;n===9?put(i,9,0):put(i,0,today());dlg.close();if(S&&view==='learn'||view==='gq'||view==='lesson')return;const y=main.scrollTop;view==='lex'?lexList():render();main.scrollTop=y;return}
+  if(d.les){if(dlg.open)dlg.close();LN=d.les;return go('lesson')}
+  if(d.ex){const x=main._ex[+d.ex];return card(x.i,x.raw,x.mi,[PAR[par][2],x.v[0],x.v[1]])}
+  if(d.go)return gans(b);
   if(d.lem)return card(+d.lem);
   if(d.v)return go(d.v);
   if(d.ali){ali=+d.ali;return go('read')}
@@ -236,23 +357,26 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
     case'week':await setPar(thisWeek().p[0]);return go('home');
     case'start':case'again':view='learn';if(d.act==='again')S=null;return start();
     case'next':S.p++;return step();
+    case'gstart':return gstart();
+    case'gnext':G.p++;return gq();
     case'show':{const s=S.q[S.p];$('#fb').innerHTML=`<p style="font-size:22px;font-weight:700;text-align:center">${esc(LEX[s.i][2])}</p>${s.raw?partsHtml(s.raw,s.mi,s.i):''}<div class="two"><button class="alt" data-act="no">À revoir</button><button class="go" data-act="yes">Je savais</button></div>`;return}
     case'yes':grade(true);S.p++;return step();
     case'no':grade(false);S.p++;return step();
     case'skip':{const i=S.q[S.p].i;put(i,9,0);S.skip.add(i);S.q=S.q.filter((s,k)=>k<S.p||s.i!==i);return step()}
     case'quit':S=null;return go('home');
     case'more':F.n+=60;return lexList();
-    case'copy':{const t=JSON.stringify(P);try{await navigator.clipboard.writeText(t);$('#mv').innerHTML='<p style="margin-top:8px">Progression copiée. Sur l’autre appareil, touche « Reprendre une progression » et colle.</p>'}catch{$('#mv').innerHTML='<p style="margin:8px 0">Sélectionne tout ce texte et copie-le :</p><textarea id="mt" readonly rows="4" style="width:100%;font-size:16px"></textarea>';$('#mt').value=t;$('#mt').select()}return}
+    case'copy':{const t=JSON.stringify(P);try{await navigator.clipboard.writeText(t);$('#mv').innerHTML='<p style="margin-top:8px">Progression copiée. Sur l’autre appareil, touche « Reprendre une progression » et colle.</p>'}catch{$('#mv').innerHTML='<p style="margin:8px 0">Sélectionne tout ce texte et copie-le :</p><textarea id="mt" readonly rows="4" style="width:100%;font-size:16px"></textarea>';$('#mt').value=t;$('#mt').select()}return}
     case'paste':$('#mv').innerHTML='<label for="mt" style="display:block;margin:8px 0">Colle ici la progression copiée. Elle s’ajoute à celle de cet appareil.</label><textarea id="mt" rows="4" style="width:100%;font-size:16px"></textarea><p><button class="go" data-act="paste2">Ajouter</button> <span id="me"></span></p>';$('#mt').focus();return;
     case'paste2':try{const q=JSON.parse($('#mt').value.trim()),w={};if(!q||typeof q.w!=='object')throw 0;const ok=new Set(LEX.map(L=>L[0]));for(const k in q.w){const a=q.w[k];if(ok.has(k)&&Array.isArray(a)&&a.length===3&&a.every(Number.isFinite))w[k]=a}
-      if(!Object.keys(w).length)throw 0;merge({r:0,w});save();render();$('#mv').innerHTML='<p style="margin-top:8px">Progression ajoutée.</p>'}catch{$('#me').textContent='Ce texte n’est pas une progression valide. Recopie-le en entier.'}return;
+      const g={};for(const k in q.g||{})if(LX[k]&&Array.isArray(q.g[k])&&q.g[k].every(Number.isFinite))g[k]=q.g[k];
+      if(!Object.keys(w).length&&!Object.keys(g).length)throw 0;merge({r:0,w,g});save();render();$('#mv').innerHTML='<p style="margin-top:8px">Progression ajoutée.</p>'}catch{$('#me').textContent='Ce texte n’est pas une progression valide. Recopie-le en entier.'}return;
     case'reset':$('#rz').innerHTML='<b>Tout effacer, sans retour possible ?</b> <span class="row" style="margin-top:8px"><button class="go" style="background:light-dark(#c0271c,#a3261c)" data-act="reset2">Effacer</button><button class="alt" data-v="home">Annuler</button></span>';return;
-    case'reset2':P={r:Date.now(),w:{}};save();return go('home')}});
+    case'reset2':P={r:Date.now(),w:{},g:{}};save();return go('home')}});
 
 (async()=>{try{
   const J=f=>fetch(f).then(r=>r.json());const[a,b,c]=await Promise.all([J('lexique.json'),J('morph.json'),J('parachiot.json')]);LEX=a;MOR=b;PAR=c.par;CAL=c.cal;
   LEX.forEach((L,i)=>{if(L[5]!=='n'){TOT+=L[4];if(L[3])(FAM[L[3]]??=[]).push(i)}});for(const k in FAM)FAM[k].sort((x,y)=>LEX[y][4]-LEX[x][4]);
   const u=ls.get('ui',{}),w=thisWeek().p[0];const same=u.wk===w&&PAR[u.par];par=same?u.par:w;
-  await book(PAR[par][2]);ali=same?u.ali||0:0;view=same&&V[u.view]&&u.view!=='level'?u.view:'home';render();connect();
+  await book(PAR[par][2]);ali=same?u.ali||0:0;view=same&&V[u.view]&&!['level','lesson','gq'].includes(u.view)?u.view:'home';render();connect();
  }catch(e){main.innerHTML='<div class="wrap"><h2>Le texte n’a pas pu être chargé</h2><p style="margin:8px 0 16px">Vérifie ta connexion, puis ferme et rouvre la page.</p></div>';console.error(e)}})();
 }

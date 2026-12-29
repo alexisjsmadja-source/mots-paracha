@@ -83,11 +83,12 @@ dialog::backdrop{background:#0009}
 input[type=search]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:17px}
 .lx{display:grid;grid-template-columns:1fr auto;gap:12px;width:100%;text-align:left;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}.lx .he{font-size:27px}.lx b{display:block;font-weight:600}
 .scr{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
-/* clés */
-.k{display:grid;grid-template-columns:76px 1fr;gap:4px 14px;border-bottom:1px solid var(--line);padding:10px 0;align-items:center}.k>.he{font-size:32px;text-align:center;line-height:1.5}.k .he{line-height:1.5}.k p .he{font-size:22px}
+/* grammaire */
+.gp{line-height:1.75}.gp+.gp{margin-top:8px}.gp .he{font-size:21px}
+.k{display:grid;grid-template-columns:112px 1fr;gap:4px 14px;border-bottom:1px solid var(--line);padding:10px 0;align-items:center}.kh{text-align:center}.kh .he{font-size:30px}.k .he{line-height:1.5}.k p .he{font-size:22px}
 </style>
 <nav aria-label="Rubriques" id="nav">
-<button data-v="home" aria-current="page"><b aria-hidden="true">פ</b>Paracha</button><button data-v="learn"><b aria-hidden="true">ל</b>Apprendre</button><button data-v="lex"><b aria-hidden="true">מ</b>Lexique</button><button data-v="keys"><b aria-hidden="true">ש</b>Clés</button></nav>
+<button data-v="home" aria-current="page"><b aria-hidden="true">פ</b>Paracha</button><button data-v="learn"><b aria-hidden="true">ל</b>Apprendre</button><button data-v="lex"><b aria-hidden="true">מ</b>Lexique</button><button data-v="keys"><b aria-hidden="true">ד</b>Grammaire</button></nav>
 <dialog id="dlg" aria-label="Fiche du mot"></dialog>
 <script src="app.js"></script>
 <script>navigator.serviceWorker?.register("sw.js").catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script>
