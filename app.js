@@ -3,6 +3,7 @@
 //           gen…deut.json [ch, v, texte (préfixes/suffixes séparés par « / »), index lexique, index morph, פ ou ס]
 {
 const $=s=>document.querySelector(s),main=$('#main'),dlg=$('#dlg');
+// Complétés au chargement par les livres des Nevim et des Ketouvim (parachiot.json, « nk »).
 const BK=['gen','exod','lev','num','deut'],BF=['Genèse','Exode','Lévitique','Nombres','Deutéronome'],SEF=['Genesis','Exodus','Leviticus','Numbers','Deuteronomy'];
 let LEX,MOR,PAR,CAL,T={},IX={},FAM={},TOT=0;
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('mdp-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mdp-'+k,JSON.stringify(v))}catch{}}};
@@ -11,7 +12,7 @@ let O=Object.assign({aide:'new',voy:true,taam:false,fs:28,nb:8,qd:'mix',qs:'all'
 let par,ali=0,view='home',S=null,cloud='local';
 const today=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const IV=[0,1,3,7,16,35,90];                   // jours avant la révision suivante, par boîte
-const box=i=>(P.w[LEX[i][0]]||[-1])[0],isName=i=>LEX[i][5]==='n',acq=i=>box(i)>=2;
+const box=i=>(P.w[LEX[i][0]]||[-1])[0],isNm=i=>LEX[i][5]==='n',isName=i=>LEX[i][5]!=='' /* noms propres et mots absents de la Torah : hors apprentissage */,acq=i=>box(i)>=2;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const pl=(n,s,p)=>n.toLocaleString('fr-FR')+' '+(n>1?p||s+'s':s);
 
@@ -34,7 +35,12 @@ async function connect(){try{const db=await window.claude?.use?.('db'),u=await w
 addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(timer);push()}});
 
 /* ---------- textes ---------- */
-const book=async b=>T[b]||(T[b]=await(await fetch(BK[b]+'.json')).json());
+// Livres 0 à 4 : Torah ; puis 21 Nevim et 13 Ketouvim, chargés à la demande avec leurs mots (lexique2.json, ajouté à la suite de LEX).
+const SEC=[['Torah',0,5],['Nevim',5,26],['Ketouvim',26,39]],NCH=[];let nk2=null;
+const getJ=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.json()};
+const needNk=()=>nk2??=getJ('lexique2.json').then(a=>{for(const x of a)LEX.push(x)}).catch(e=>{nk2=null;throw e});
+const book=async b=>{if(b>4)await needNk();return T[b]||(T[b]=await getJ(BK[b]+'.json'))};
+const secN=i=>[LEX[i][4],...LEX[i][8]],allN=i=>secN(i).reduce((a,b)=>a+b,0);
 const before=(a,c,v)=>a[0]<c||(a[0]===c&&a[1]<v);
 function verses(p,a){const[,,b,al]=PAR[p],s=a==null?[al[0][0],al[0][1]]:al[a],e=a==null?al[6]:al[a];
   return T[b].filter(v=>!before(v,s[0],s[1])&&!before([e[2],e[3]],v[0],v[1]))}
@@ -51,7 +57,7 @@ const short=g=>g.split(';')[0].replace(/\([^)]*\)/g,'').split(',')[0].replace(/[
 const PRE={'ו':['et','et'],'ה':['le, la, les','le'],'ב':['dans, en, avec','dans'],'ל':['à, pour','à'],'מ':['de, depuis','de'],'כ':['comme','comme'],'ש':['que, qui','que']};
 const PO={'1cs':['mon, ma, mes','moi','mon'],'2ms':['ton, ta, tes (à un homme)','toi','ton'],'2fs':['ton, ta, tes (à une femme)','toi','ton'],'3ms':['son, sa, ses (à lui)','lui','son'],'3fs':['son, sa, ses (à elle)','elle','son'],'1cp':['notre, nos','nous','notre'],'2mp':['votre, vos','vous','votre'],'2fp':['votre, vos (féminin)','vous','votre'],'3mp':['leur, leurs','eux','leur'],'3fp':['leur, leurs (à elles)','elles','leur']};
 const PE={'1cs':'je','2ms':'tu (masc.)','2fs':'tu (fém.)','3ms':'il','3fs':'elle','3cs':'il / elle','1cp':'nous','2mp':'vous','2fp':'vous (fém.)','3mp':'ils','3fp':'elles','3cp':'ils / elles','2cp':'vous','2cs':'tu'};
-const BI={q:'paal',N:'nifal (souvent passif)',p:'piel (souvent intensif)',P:'poual (passif du piel)',h:'hifil (souvent « faire faire »)',H:'houfal (passif du hifil)',t:'hitpael (souvent réfléchi)',v:'hichtafel (réfléchi)'};
+const BI={A:'araméen',q:'paal',N:'nifal (souvent passif)',p:'piel (souvent intensif)',P:'poual (passif du piel)',h:'hifil (souvent « faire faire »)',H:'houfal (passif du hifil)',t:'hitpael (souvent réfléchi)',v:'hichtafel (réfléchi)'};
 const TE={p:'passé',q:'vav + passé, à lire au futur',i:'futur',w:'vav + futur, à lire au passé (récit)',h:'volonté : « que je… »',j:'souhait : « qu’il… »',v:'impératif',r:'participe : en train de…',s:'participe passif : … (fait)',a:'infinitif d’insistance',c:'infinitif'};
 const GE={m:'masculin',f:'féminin',b:'masc. ou fém.',c:'commun'},NB={s:'singulier',p:'pluriel',d:'duel (paire)'};
 const mainIx=ms=>{let k=ms.length-1;while(k>0&&ms[k][0]==='S')k--;return k};
@@ -76,7 +82,7 @@ function hint(raw,mi,i){const q=parse(raw,mi,i),m=q.find(x=>x.k==='main'),p=q.fi
   const M=MOR[mi].split('/'),v=M[mainIx(M)];let t=m.s;
   if(s)t=s.n?s.s+' '+t:LEX[i][0]==='853'?s.s:t+' '+s.s;
   if(v[0]==='V'&&'pqiwhj'.includes(v[2])){const e=PE[v.slice(3,6)];if(e)t='('+e.replace(/ [(\/].*/,'')+') '+t}
-  if(LEX[i][0]==='834 d')p.pop();
+  if(LEX[i][5]==='x'&&!m.s)t='…';if(LEX[i][0]==='834 d')p.pop();
   return[...p,t].join(' ')}
 const colored=(raw,mi,i)=>parse(raw,mi,i).map(x=>`<span class="${x.k==='main'?'':x.k}">${plain(x.t)}</span>`).join('');
 const partsHtml=(raw,mi,i)=>`<ul class="parts">${parse(raw,mi,i).map(x=>`<li><span>${x.k==='main'?`<b>${esc(x.l)}</b><span class="soft small">${x.g}</span>`:`<b class="${x.k}">${x.l}</b><span class="soft small">${x.k==='pre'?'préfixe':'suffixe'}</span>`}</span><span class="he ${x.k==='main'?'':x.k}">${plain(x.t)}</span></li>`).join('')}</ul>`;
@@ -90,13 +96,13 @@ const sayBtn=(t,i)=>voice?`<button class="alt" data-say="${i}" data-t="${esc(t)}
 
 /* ---------- fiche d’un mot ---------- */
 const stat=i=>{const b=box(i);return b===9?'Connu':b>=2?'Acquis':b>=0?'En cours d’apprentissage':'Pas encore vu'};
-function card(i,raw,mi,ref){const L=LEX[i],n=isName(i),here=T[PAR[par][2]]?counts(verses(par)).get(i)||0:0;
+function card(i,raw,mi,ref){const L=LEX[i],n=isName(i),here=view!=='chap'&&T[PAR[par][2]]?counts(verses(par)).get(i)||0:0;
   const fam=(FAM[L[3]]||[]).filter(j=>j!==i).slice(0,8);
   dlg.innerHTML=`<div class="sh"><button class="x" data-close aria-label="Fermer">×</button>
   <div class="he big">${raw?colored(raw,mi,i):L[1]}</div>
   ${raw?partsHtml(raw,mi,i):`<p style="text-align:center;font-size:20px;font-weight:600;margin-bottom:12px">${esc(L[2])}</p>`}
   ${raw?rulesHtml(mi):''}${raw?`<p>Forme du dictionnaire : <span class="he" style="font-size:22px">${L[1]}</span></p>`:''}
-  <p class="soft">${pl(L[4],'fois','fois')} dans la Torah${here?`, ${here} dans ${PAR[par][0]}`:''}${n?'':' · '+stat(i)}</p>
+  <p class="soft">${[L[4]&&`${pl(L[4],'fois','fois')} dans la Torah${here?` (${here} dans ${PAR[par][0]})`:''}`,L[8][0]&&`${pl(L[8][0],'fois','fois')} dans les Nevim`,L[8][1]&&`${pl(L[8][1],'fois','fois')} dans les Ketouvim`].filter(Boolean).join(', ')}.${n?'':' '+stat(i)+'.'}</p>
   <div class="row" style="margin-top:10px">${occBtn(i,raw)}</div>
   <div class="row" style="margin:14px 0">${sayBtn(raw||L[1],i)}${n?'':acq(i)?`<button class="alt" data-set="0" data-i="${i}">À réapprendre</button>`:`<button class="go" data-set="9" data-i="${i}">Je le connais</button>${box(i)<0?`<button class="alt" data-set="0" data-i="${i}">À apprendre</button>`:''}`}</div>
   ${fam.length?`<h3>Même racine <span class="he">${[...L[3]].join('־')}</span></h3><div class="fam">${fam.map(j=>`<button data-lem="${j}"><span class="he">${LEX[j][1]}</span><small>${esc(short(LEX[j][2])||LEX[j][2])}</small></button>`).join('')}</div>`:''}
@@ -106,33 +112,37 @@ function card(i,raw,mi,ref){const L=LEX[i],n=isName(i),here=T[PAR[par][2]]?count
 dlg.addEventListener('close',()=>{document.querySelector('.w.on')?.classList.remove('on')});
 
 /* ---------- tous les passages d'un mot ---------- */
-let C=null,BACK=null,HIT=null;
+let C=null,BACK=null,HIT=null,CH=null;
 const OCC={};
-const occBtn=(i,raw)=>`<button class="alt" data-occ="${i}"${raw?` data-t="${esc(raw)}"`:''}>${LEX[i][4]>1?`Voir les ${LEX[i][4].toLocaleString('fr-FR')} passages`:'Voir son seul passage'}</button>`;
-async function occAll(i){await Promise.all(BK.map((_,b)=>book(b)));if(OCC[i])return OCC[i];const r=[];
-  for(let b=0;b<5;b++)for(const v of T[b]){if(!v[3].includes(i))continue;const js=[];v[3].forEach((x,j)=>x===i&&js.push(j));r.push({b,v,js})}return OCC[i]=r}
+const occBtn=(i,raw)=>`<button class="alt" data-occ="${i}"${raw?` data-t="${esc(raw)}"`:''}>${allN(i)>1?`Voir les ${allN(i).toLocaleString('fr-FR')} passages`:'Voir son seul passage'}</button>`;
+async function occAll(i,s){const[,a,z]=SEC[s],bs=[];for(let b=a;b<z;b++)bs.push(b);await Promise.all(bs.map(book));const key=i+'-'+s;if(OCC[key])return OCC[key];const r=[];
+  for(const b of bs)for(const v of T[b]){if(!v[3].includes(i))continue;const js=[];v[3].forEach((x,j)=>x===i&&js.push(j));r.push({b,v,js})}return OCC[key]=r}
 // Paracha et aliya qui contiennent un verset
 function where(b,v){for(let p=0;p<PAR.length;p++){if(PAR[p][2]!==b)continue;const al=PAR[p][3];for(let a=0;a<7;a++)if(!before(v,al[a][0],al[a][1])&&!before([al[a][2],al[a][3]],v[0],v[1]))return[p,a]}return null}
-async function occOpen(i,raw){C={i,raw,b:-1,ex:false,n:30};dlg.innerHTML='<div class="sh"><button class="x" data-close aria-label="Fermer">×</button><p style="padding:30px 0">Recherche dans les cinq livres…</p></div>';if(!dlg.open)dlg.showModal();
-  const me=C;try{const r=await occAll(i);if(C!==me||!dlg.open)return;C.r=r;occList()}catch{if(C===me)dlg.querySelector('.sh p').textContent='Les autres livres n’ont pas pu être chargés. Vérifie ta connexion et réessaie.'}}
+function occOpen(i,raw){const n=secN(i);C={i,raw,s:n.findIndex(x=>x),b:-1,ex:false,n:30};return occLoad()}
+async function occLoad(){const me=C,s=C.s;C.r=null;dlg.innerHTML=`<div class="sh"><button class="x" data-close aria-label="Fermer">×</button><p style="padding:30px 0" role="status">Recherche dans ${s?'les '+SEC[s][0]:'la Torah'}…</p></div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
+  try{const r=await occAll(me.i,s);if(C!==me||me.s!==s||!dlg.open)return;me.r=r;occList()}catch{if(C===me&&dlg.open)dlg.innerHTML=`<div class="sh"><button class="x" data-close aria-label="Fermer">×</button><p style="padding:30px 0 14px">Ces livres n’ont pas pu être chargés. Vérifie ta connexion.</p><button class="go" data-cs="${s}">Réessayer</button></div>`}}
 function snippet(v,js){const w=v[2].split(' '),a=Math.max(0,js[0]-4),z=Math.min(w.length,js[0]+6);
   return(a?'… ':'')+w.slice(a,z).map((x,k)=>{const t=shape(x),m=t.endsWith('־'),c=m?t.slice(0,-1):t;return(js.includes(k+a)?`<mark>${c}</mark>`:c)+(m?'־':' ')}).join('').trim()+(z<w.length?' …':'׃')}
 function occList(keepTop){const{i,raw,r}=C,L=LEX[i],f=raw&&bare(raw),top=keepTop?dlg.scrollTop:0;
   const base=C.ex?r.map(o=>({...o,js:o.js.filter(j=>bare(o.v[2].split(' ')[j])===f)})).filter(o=>o.js.length):r,nb=BK.map((_,b)=>base.filter(o=>o.b===b).reduce((n,o)=>n+o.js.length,0));
   if(C.b>=0&&!nb[C.b])C.b=-1;const list=C.b<0?base:base.filter(o=>o.b===C.b),tot=C.b<0?nb.reduce((a,b)=>a+b,0):nb[C.b];C.list=list;let last=null;
   dlg.innerHTML=`<div class="sh"><button class="x" data-close aria-label="Fermer">×</button><button class="chip" data-lem="${i}"${raw?` data-t="${esc(raw)}"`:''}>‹ Fiche du mot</button>
-  <div class="he" style="font-size:40px;font-weight:600;line-height:1.6;text-align:right;margin-top:6px">${L[1]}</div><p><b>${esc(L[2])}</b></p><p class="soft">${pl(tot,'fois','fois')}, dans ${pl(list.length,'verset')}.</p>
+  <div class="he" style="font-size:40px;font-weight:600;line-height:1.6;text-align:right;margin-top:6px">${L[1]}</div><p><b>${esc(L[2])}</b></p><p class="soft">${pl(tot,'fois','fois')} dans ${C.b>=0?BF[C.b]:C.s?'les '+SEC[C.s][0]:'la Torah'}, sur ${pl(list.length,'verset')}.</p>
   ${raw&&bare(L[1])!==f||C.ex?`<div class="row" style="margin-top:12px"><button class="chip" data-cx="0" aria-pressed="${!C.ex}">Toutes les formes</button><button class="chip" data-cx="1" aria-pressed="${C.ex}">Seulement <span class="he" style="font-size:20px">${f}</span></button></div>`:''}
-  <div class="scr"><button class="chip" data-cb="-1" aria-pressed="${C.b<0}">Toute la Torah</button>${BF.map((t,b)=>nb[b]?`<button class="chip" data-cb="${b}" aria-pressed="${C.b===b}">${t} ${nb[b]}</button>`:'').join('')}</div>
-  ${list.slice(0,C.n).map((o,k)=>{const w=where(o.b,o.v),p=w?w[0]:-1,h=p!==last?`<h3 class="oh">${PAR[p]?.[0]||''} <span class="soft small">${BF[o.b]}</span></h3>`:'';last=p;
+  <div class="row" style="margin-top:12px">${SEC.map(([t],s)=>secN(i)[s]?`<button class="chip" data-cs="${s}" aria-pressed="${C.s===s}">${t}${C.ex?'':' '+secN(i)[s].toLocaleString('fr-FR')}</button>`:'').join('')}</div>
+  ${nb.filter(Boolean).length>1?`<div class="scr"><button class="chip" data-cb="-1" aria-pressed="${C.b<0}">Tous les livres</button>${BF.map((t,b)=>nb[b]?`<button class="chip" data-cb="${b}" aria-pressed="${C.b===b}">${t} ${nb[b]}</button>`:'').join('')}</div>`:''}
+  ${tot?'':'<p style="margin-top:16px">Cette forme exacte n’y apparaît pas.</p>'}
+  ${list.slice(0,C.n).map((o,k)=>{const w=where(o.b,o.v),p=w?w[0]:'b'+o.b,h=p!==last?`<h3 class="oh">${w?`${PAR[p][0]} <span class="soft small">${BF[o.b]}</span>`:BF[o.b]}</h3>`:'';last=p;
     return`${h}<button class="oc" data-ref="${k}"><span class="num">${o.v[0]}:${o.v[1]}</span><span class="he">${snippet(o.v,o.js)}</span></button>`}).join('')}
   ${list.length>C.n?`<p style="margin-top:16px"><button class="alt" data-act="cmore">Afficher la suite (${(list.length-C.n).toLocaleString('fr-FR')} versets)</button></p>`:''}</div>`;dlg.scrollTop=top}
 // Ouvre le verset dans la lecture. L'écran quitté est gardé tel quel, séance ou quiz compris.
-function jump(o){const w=where(o.b,o.v);if(!w)return;BACK??={view,par,ali,top:main.scrollTop,vs:main._vs,ex:main._ex,nodes:[...main.childNodes]};
-  dlg.close();[par,ali]=w;view='read';HIT={c:o.v[0],v:o.v[1],i:C.i};render();main.querySelector('.hit')?.scrollIntoView({block:'center'})}
-function goBack(){const b=BACK;BACK=HIT=null;({view,par,ali}=b);main.replaceChildren(...b.nodes);main._vs=b.vs;main._ex=b.ex;nav();main.scrollTop=b.top}
+function jump(o){const w=where(o.b,o.v);BACK??={b:main._b,ch:CH,view,par,ali,top:main.scrollTop,vs:main._vs,ex:main._ex,nodes:[...main.childNodes]};
+  dlg.close();if(w){[par,ali]=w;view='read'}else{CH=[o.b,o.v[0]];view='chap'}HIT={c:o.v[0],v:o.v[1],i:C.i};render();main.querySelector('.hit')?.scrollIntoView({block:'center'})}
+function goBack(){const b=BACK;BACK=HIT=null;({view,par,ali}=b);main.replaceChildren(...b.nodes);main._vs=b.vs;main._ex=b.ex;main._b=b.b;CH=b.ch;nav();main.scrollTop=b.top}
 
 /* ---------- accueil ---------- */
+const nkSel=()=>O.nk||[5,1],chOpts=(b,c)=>Array.from({length:NCH[b]},(_,k)=>`<option ${k+1===c?'selected':''}>${k+1}</option>`).join('');
 function goal(){const c=counts(verses(par));let n=0,k=0;const u=[];for(const[i,x]of c){n+=x;acq(i)?k+=x:u.push(x)}
   u.sort((a,b)=>b-a);const g=Math.min(1,(Math.floor(k/n*10+1e-9)+1)/10);let m=0;while(k<g*n-1e-9&&m<u.length)k+=u[m++];return[m,Math.round(g*100)]}
 const dueList=()=>{const t=today();return LEX.map((_,i)=>i).filter(i=>{const w=P.w[LEX[i][0]];return w&&w[0]>=1&&w[0]<9&&w[1]<=t})};
@@ -147,21 +157,33 @@ function home(){const vs=verses(par),x=pct(vs),w=thisWeek(),[m,g]=goal(),due=due
   ${quizDue()?`<section><h2>Quiz de la semaine</h2><p class="soft" style="margin:6px 0 12px">${lastQ()?'Une semaine est passée : vérifie':'Vérifie'} que tes mots sont toujours là.</p><button class="go" data-act="qweek">Lancer le quiz (${O.qn} questions au plus)</button></section>`:''}
   <section><h2>Lire la paracha</h2>${PAR[par][3].map((a,j)=>{const q=pct(verses(par,j));return`<button class="ali" data-ali="${j}"><span><b>${j+1}${j?'ᵉ':'ʳᵉ'} aliya</b><span class="soft small">${a[0]}:${a[1]} à ${a[2]}:${a[3]}</span></span><span class="bar"><i style="width:${q*100}%"></i></span><em>${p100(q)}</em></button>`}).join('')}</section>
   ${(l=>l?`<section><h2 style="margin-bottom:4px">Grammaire</h2>${lesBtn(l)}</section>`:'')(LES.find(l=>!done(l.id)))}
-  <section><label for="pick"><h3 style="margin-bottom:8px">Changer de paracha</h3></label><div class="row"><select id="pick">${BF.map((b,k)=>`<optgroup label="${b}">${PAR.map((p,j)=>p[2]===k?`<option value="${j}" ${j===par?'selected':''}>${p[0]}${w.p.includes(j)?' (cette semaine)':''}</option>`:'').join('')}</optgroup>`).join('')}</select>${cur?'':'<button class="alt" data-act="week">Cette semaine</button>'}</div></section>
-  <section><h2>Dans toute la Torah</h2><p style="margin:6px 0 10px"><b>${p100(tk/TOT)}</b> du texte compris, avec ${pl(ac,'mot acquis','mots acquis')} sur ${LEX.filter(L=>L[5]!=='n').length.toLocaleString('fr-FR')}.</p><div class="bar"><i style="width:${tk/TOT*100}%"></i></div>
+  <section><label for="pick"><h3 style="margin-bottom:8px">Changer de paracha</h3></label><div class="row"><select id="pick">${BF.slice(0,5).map((b,k)=>`<optgroup label="${b}">${PAR.map((p,j)=>p[2]===k?`<option value="${j}" ${j===par?'selected':''}>${p[0]}${w.p.includes(j)?' (cette semaine)':''}</option>`:'').join('')}</optgroup>`).join('')}</select>${cur?'':'<button class="alt" data-act="week">Cette semaine</button>'}</div></section>
+  <section><h2>Nevim et Ketouvim</h2><p class="soft" style="margin:6px 0 10px">Pour lire un chapitre, avec la même aide sous les mots.</p><div class="row"><select id="nkb" aria-label="Livre">${[1,2].map(s=>`<optgroup label="${SEC[s][0]}">${BF.map((t,b)=>b>=SEC[s][1]&&b<SEC[s][2]?`<option value="${b}" ${b===nkSel()[0]?'selected':''}>${t}</option>`:'').join('')}</optgroup>`).join('')}</select><select id="nkc" aria-label="Chapitre">${chOpts(...nkSel())}</select><button class="alt" data-act="nkgo">Lire</button></div></section>
+  <section><h2>Dans toute la Torah</h2><p style="margin:6px 0 10px"><b>${p100(tk/TOT)}</b> du texte compris, avec ${pl(ac,'mot acquis','mots acquis')} sur ${LEX.filter(L=>!L[5]).length.toLocaleString('fr-FR')}.</p><div class="bar"><i style="width:${tk/TOT*100}%"></i></div>
   <p class="soft small" style="margin-top:14px">${cloud==='cloud'?'Progression enregistrée sur ton compte, retrouvée sur tes autres appareils.':'Progression enregistrée sur cet appareil.'} Calendrier de la diaspora. Les pourcentages ne comptent pas les noms propres.</p>
   <p class="row" style="margin-top:10px"><button class="alt" data-act="copy">Copier ma progression</button><button class="alt" data-act="paste">Reprendre une progression</button></p><div id="mv" role="status"></div>
   ${seen||Object.keys(P.g||{}).length?'<p id="rz"><button class="small" style="color:var(--red)" data-act="reset">Effacer ma progression</button></p>':''}
   <p class="soft small" style="margin-top:8px">Texte : codex de Leningrad ; analyse des mots : Open Scriptures Hebrew Bible (CC BY 4.0). Sens français rédigés par Claude, à vérifier en cas de doute.</p></section></div>`}
 
 /* ---------- lecture ---------- */
+const toolsHtml=t=>`<div class="tools"><div class="wrap">${BACK?'<button class="chip" data-act="back" style="font-weight:700">‹ Retour</button>':`<button class="chip" data-v="home" aria-label="Retour à la paracha">‹ ${t}</button>`}${[['new','Aide : mots nouveaux'],['all','Tout'],['no','Sans aide']].map(([k,l])=>`<button class="chip" data-aide="${k}" aria-pressed="${O.aide===k}">${l}</button>`).join('')}<button class="chip" data-opt="voy" aria-pressed="${O.voy}">Voyelles</button><button class="chip" data-opt="taam" aria-pressed="${O.taam}">Téamim</button><button class="chip" data-fs="-3" aria-label="Texte plus petit">A−</button><button class="chip" data-fs="3" aria-label="Texte plus grand">A+</button></div></div>`;
+const versesHtml=vs=>vs.map((v,n)=>{const ws=v[2].split(' ');const hv=HIT&&HIT.c===v[0]&&HIT.v===v[1];return`<div class="v${hv?' hit':''}"><span class="num">${v[0]}:${v[1]}</span>${ws.map((r,j)=>{const i=v[3][j],k=acq(i),nm=isNm(i),h=O.aide==='all'||(O.aide==='new'&&!k);
+    return`<button class="w${hv&&i===HIT.i?' me':''}${nm?' nm':''}${k||nm?' ok':''}" data-w="${n},${j}"><span>${shape(r)}${j===ws.length-1?'׃':''}</span>${h?`<small>${esc(hint(r,v[4][j],i))}</small>`:''}</button>`}).join('')}${v[5]?`<span class="num">${v[5]}</span>`:''}</div>`}).join('');
+// Un chapitre des Nevim ou des Ketouvim
+function chap(){const[b,c]=CH,vs=T[b].filter(v=>v[0]===c),n=NCH[b],go=(b,c,t,k)=>`<button class="${k}" data-ch="${b},${c}">${t}</button>`;
+  main.innerHTML=`${toolsHtml('Accueil')}
+  <div class="wrap" style="--fs:${O.fs}px"><h2>${BF[b]}, ${b===26?'psaume':'chapitre'} ${c}</h2><p class="soft" style="margin-bottom:10px">Touche un mot pour l’ouvrir. Les mots absents de la Torah gardent toujours leur traduction.</p>
+  ${versesHtml(vs)}
+  <div class="row" style="margin-top:20px">${c<n?go(b,c+1,'Chapitre suivant','go'):b<38?go(b+1,1,BF[b+1],'go'):''}${c>1?go(b,c-1,'Chapitre précédent','alt'):''}</div></div>`;
+  main._vs=vs;main._b=b}
+async function openChap(b,c,btn){const t=btn?.textContent;if(btn&&!T[b])btn.textContent='Chargement…';try{await book(b)}catch{if(btn)btn.textContent='Connexion impossible, réessayer';return}
+  if(btn&&t)btn.textContent=t;if(btn&&!btn.isConnected)return;CH=[b,c];HIT=null;O.nk=[b,c];opt();if(BACK||view==='chap'){render();main.scrollTop=0}else go('chap')}
 function read(){const vs=verses(par,ali),b=PAR[par][2],A=PAR[par][3][ali];
-  main.innerHTML=`<div class="tools"><div class="wrap">${BACK?'<button class="chip" data-act="back" style="font-weight:700">‹ Retour</button>':`<button class="chip" data-v="home" aria-label="Retour à la paracha">‹ ${PAR[par][0]}</button>`}${[['new','Aide : mots nouveaux'],['all','Tout'],['no','Sans aide']].map(([k,l])=>`<button class="chip" data-aide="${k}" aria-pressed="${O.aide===k}">${l}</button>`).join('')}<button class="chip" data-opt="voy" aria-pressed="${O.voy}">Voyelles</button><button class="chip" data-opt="taam" aria-pressed="${O.taam}">Téamim</button><button class="chip" data-fs="-3" aria-label="Texte plus petit">A−</button><button class="chip" data-fs="3" aria-label="Texte plus grand">A+</button></div></div>
+  main.innerHTML=`${toolsHtml(PAR[par][0])}
   <div class="wrap" style="--fs:${O.fs}px"><h2>${BACK?PAR[par][0]+', ':''}${ali+1}${ali?'ᵉ':'ʳᵉ'} aliya</h2><p class="soft" style="margin-bottom:10px">${BF[b]} ${A[0]}:${A[1]} à ${A[2]}:${A[3]}. Touche un mot pour l’ouvrir.</p>
-  ${vs.map((v,n)=>{const ws=v[2].split(' ');const hv=HIT&&HIT.c===v[0]&&HIT.v===v[1];return`<div class="v${hv?' hit':''}"><span class="num">${v[0]}:${v[1]}</span>${ws.map((r,j)=>{const i=v[3][j],k=acq(i),nm=isName(i),h=O.aide==='all'||(O.aide==='new'&&!k);
-    return`<button class="w${hv&&i===HIT.i?' me':''}${nm?' nm':''}${k||nm?' ok':''}" data-w="${n},${j}"><span>${shape(r)}${j===ws.length-1?'׃':''}</span>${h?`<small>${esc(hint(r,v[4][j],i))}</small>`:''}</button>`}).join('')}${v[5]?`<span class="num">${v[5]}</span>`:''}</div>`}).join('')}
+  ${versesHtml(vs)}
   <div class="row" style="margin-top:20px">${ali<6?`<button class="go" data-ali="${ali+1}">Aliya suivante</button>`:''}${ali?`<button class="alt" data-ali="${ali-1}">Aliya précédente</button>`:''}</div></div>`;
-  main._vs=vs}
+  main._vs=vs;main._b=b}
 
 /* ---------- test de niveau ---------- */
 let LV=null;
@@ -248,16 +270,17 @@ function qend(){const n=Q.q.length,bad=Q.bad,r=Q.ok/n;P.z=[...(P.z||[]),[Date.no
 /* ---------- lexique ---------- */
 let F={q:'',f:'all',n:60};
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g,'').replace(/œ/g,'oe');
-const row=i=>`<button class="lx" data-lem="${i}"><span><b>${esc(LEX[i][2])}</b><span class="soft small">${pl(LEX[i][4],'fois','fois')}${isName(i)?' · nom propre':' · '+stat(i).toLowerCase()}</span></span><span class="he">${LEX[i][1]}</span></button>`;
+const row=i=>`<button class="lx" data-lem="${i}"><span><b>${esc(LEX[i][2])}</b><span class="soft small">${pl(LEX[i][4]||allN(i),'fois','fois')}${isNm(i)?' · nom propre':isName(i)?' · Nevim et Ketouvim':' · '+stat(i).toLowerCase()}</span></span><span class="he">${LEX[i][1]}</span></button>`;
 function lexList(){const c=F.f==='par'?counts(verses(par)):null,h=cons(F.q),q=norm(F.q.trim());
-  let r=LEX.map((_,i)=>i).filter(i=>{const L=LEX[i],b=box(i);if(F.f==='name'?!isName(i):isName(i)&&!q)return false;if(c&&!c.has(i))return false;if(F.f==='ok'&&b<2||F.f==='on'&&(b<0||b>1)||F.f==='new'&&b>=0)return false;
+  let r=LEX.map((_,i)=>i).filter(i=>{const L=LEX[i],b=box(i);if(F.f==='name'?!isNm(i):isName(i)&&!q&&!h)return false;if(c&&!c.has(i))return false;if(F.f==='ok'&&b<2||F.f==='on'&&(b<0||b>1)||F.f==='new'&&b>=0)return false;
     if(h)return cons(L[1]).includes(h)||L[6].some(f=>cons(f[0]).includes(h));return!q||norm(L[2]).includes(q)});
   const ex=i=>h?+(cons(LEX[i][1])===h||LEX[i][6].some(f=>cons(f[0])===h)):q?+(norm(LEX[i][2]).split(/[,;] */).some(x=>x===q)):0;
-  r.sort((a,b)=>ex(b)-ex(a)||(c?c.get(b)-c.get(a):0)||LEX[b][4]-LEX[a][4]);
+  r.sort((a,b)=>ex(b)-ex(a)||(c?c.get(b)-c.get(a):0)||LEX[b][4]-LEX[a][4]||allN(b)-allN(a));
   $('#res').innerHTML=`<p class="soft small">${pl(r.length,'mot')}</p>${r.slice(0,F.n).map(row).join('')}${r.length>F.n?'<p style="margin-top:16px"><button class="alt" data-act="more">Afficher la suite</button></p>':''}`}
-function lex(){main.innerHTML=`<div class="wrap"><h2 style="margin-bottom:12px">Lexique de la Torah</h2><input type="search" id="q" placeholder="Hébreu ou français" aria-label="Chercher un mot en hébreu ou en français" value="${esc(F.q)}"><div class="scr">${[['all','Tous'],['par',PAR[par][0]],['new','À découvrir'],['on','En cours'],['ok','Acquis'],['name','Noms propres']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${F.f===k}">${l}</button>`).join('')}</div><div id="res"></div></div>`;lexList()}
+function lex(){main.innerHTML=`<div class="wrap"><h2 style="margin-bottom:12px">Lexique de la Torah</h2><input type="search" id="q" placeholder="Hébreu ou français" aria-label="Chercher un mot en hébreu ou en français" value="${esc(F.q)}"><div class="scr">${[['all','Tous'],['par',PAR[par][0]],['new','À découvrir'],['on','En cours'],['ok','Acquis'],['name','Noms propres']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${F.f===k}">${l}</button>`).join('')}</div><div id="res"></div></div>`;lexList();
+  if(!nk2)needNk().then(()=>{if(view==='lex'&&$('#res')&&F.q)lexList()}).catch(()=>{})}
 main.addEventListener('input',e=>{if(e.target.id==='q'){F.q=e.target.value;F.n=60;lexList()}});
-main.addEventListener('change',async e=>{if(e.target.id==='pick'){await setPar(+e.target.value);render();main.scrollTop=0}});
+main.addEventListener('change',async e=>{if(e.target.id==='nkb')$('#nkc').innerHTML=chOpts(+e.target.value,1);if(e.target.id==='pick'){await setPar(+e.target.value);render();main.scrollTop=0}});
 
 /* ---------- leçons de grammaire ---------- */
 // Dans les exemples, [ ] entoure les lettres à mettre en couleur.
@@ -377,7 +400,8 @@ function gend(){const l=G.l,n=G.q.length,s=n?Math.round(G.ok/n*8):0;if(!G.saved)
   <div class="row">${s>=6&&nx?`<button class="go" data-les="${nx.id}">Suivante : ${nx.t}</button>`:`<button class="go" data-les="${l.id}">Relire la leçon</button>`}<button class="alt" data-act="gstart">Refaire 8 questions</button></div>
   ${G.bad.length?`<section style="margin-top:24px"><h3>À revoir</h3>${G.bad.map((x,k)=>`<button class="lx" data-ex="${k}"><span><b>${l.o?x.r:esc(LEX[x.i][2])}</b><span class="soft small">${esc(hint(x.raw,x.mi,x.i))}</span></span><span class="he">${bare(x.raw)}</span></button>`).join('')}</section>`:''}</div>`}
 // Leçons utiles pour comprendre une forme précise, affichées sur la fiche d'un mot.
-function rules(mi){const ms=MOR[mi].split('/'),k=mainIx(ms),m=ms[k],suf=k<ms.length-1,r=[];
+function rules(mi){const ms=MOR[mi].split('/'),k=mainIx(ms),m=ms[k],suf=k<ms.length-1,r=[];if(m.startsWith('VA'))return r; // araméen : autre conjugaison
+
   if(m[0]==='V'){r.push({p:'passe',i:'futur',r:'present',s:'present',w:'vav',q:'vav',v:'ordre',c:'ordre',a:'ordre',j:'futur',h:'futur'}[m[2]],'binyan')}
   if(m[0]==='N'&&m[1]==='c'){r.push(suf?'possession':m[4]==='c'?'construit':m[3]==='s'?'genre':'nombre')}
   if(m[0]==='A'&&m[1]==='a')r.push('adjectif');if(k>0&&m[0]!=='V')r.push('prefixes');
@@ -385,11 +409,11 @@ function rules(mi){const ms=MOR[mi].split('/'),k=mainIx(ms),m=ms[k],suf=k<ms.len
 const rulesHtml=mi=>{const r=rules(mi);return r.length?`<p class="soft small" style="margin-bottom:6px">Comprendre cette forme</p><div class="row" style="margin-bottom:14px">${r.map(id=>`<button class="chip" data-les="${id}">${LX[id].t}</button>`).join('')}</div>`:''};
 
 /* ---------- navigation ---------- */
-const V={home,read,learn,lex,keys,level,lesson,gq,quiz};
+const V={home,read,chap,learn,lex,keys,level,lesson,gq,quiz};
 function render(){V[view]();nav()}
-function nav(){document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(view==='read'||view==='level'?'home':view==='lesson'||view==='gq'?'keys':view==='quiz'?'learn':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
+function nav(){document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(['read','level','chap'].includes(view)?'home':view==='lesson'||view==='gq'?'keys':view==='quiz'?'learn':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
 function go(v){if(BACK&&v!=='read'){({par,ali}=BACK);BACK=null}if(!BACK)HIT=null;
-  if(v==='learn'&&S?.q[S.p]?.done)S.p++;if(v==='quiz'&&Q?.q[Q.p]?.done)Q.p++;view=v;render();main.scrollTop=0;if(!BACK)ls.set('ui',{view:v==='level'?'home':v==='lesson'?'keys':v==='quiz'?'learn':v,par,ali,wk:thisWeek().p[0]})}
+  if(v==='learn'&&S?.q[S.p]?.done)S.p++;if(v==='quiz'&&Q?.q[Q.p]?.done)Q.p++;view=v;render();main.scrollTop=0;if(!BACK)ls.set('ui',{view:v==='level'||v==='chap'?'home':v==='lesson'?'keys':v==='quiz'?'learn':v,par,ali,wk:thisWeek().p[0]})}
 async function setPar(p){await book(PAR[p][2]);par=p;ali=0;S=null;Q=null;ls.set('ui',{view,par,ali,wk:thisWeek().p[0]})}
 const opt=()=>ls.set('opt',O);
 const keep=f=>{const y=main.scrollTop;f();render();main.scrollTop=y};
@@ -403,13 +427,16 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
   if(d.qa)return qans(b);
   if(d.qo){O[d.qo]=d.qo==='qn'?+d.qv:d.qv;opt();const y=main.scrollTop;quiz();main.scrollTop=y;return}
   if(d.occ)return occOpen(+d.occ,d.t);
+  if(d.cs){C.s=+d.cs;C.b=-1;C.n=30;return occLoad()}
   if(d.cb){C.b=+d.cb;C.n=30;return occList(true)}
   if(d.cx){C.ex=d.cx==='1';C.n=30;return occList(true)}
   if(d.ref)return jump(C.list[+d.ref]);
   if(d.lem){if(d.t){const o=C?.r?.find(o=>o.js.some(j=>o.v[2].split(' ')[j]===d.t)),k=o?.js.find(j=>o.v[2].split(' ')[j]===d.t);if(o)return card(+d.lem,d.t,o.v[4][k],[o.b,o.v[0],o.v[1]])}return card(+d.lem)}
   if(d.v)return go(d.v);
+  if(d.ch){const[x,y]=d.ch.split(',').map(Number);return openChap(x,y,b)}
+  if(d.act==='nkgo')return openChap(+$('#nkb').value,+$('#nkc').value,b);
   if(d.ali){ali=+d.ali;return go('read')}
-  if(d.w){const[n,j]=d.w.split(',').map(Number),v=main._vs[n];b.classList.add('on');return card(v[3][j],v[2].split(' ')[j],v[4][j],[PAR[par][2],v[0],v[1]])}
+  if(d.w){const[n,j]=d.w.split(',').map(Number),v=main._vs[n];b.classList.add('on');return card(v[3][j],v[2].split(' ')[j],v[4][j],[main._b,v[0],v[1]])}
   if(d.aide)return keep(()=>{O.aide=d.aide;opt()});
   if(d.opt)return keep(()=>{O[d.opt]=!O[d.opt];if(d.opt==='taam'&&O.taam)O.voy=true;opt()});
   if(d.fs)return keep(()=>{O.fs=Math.min(46,Math.max(20,O.fs+ +d.fs));opt()});
@@ -447,9 +474,9 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
     case'reset2':P={r:Date.now(),w:{},g:{},z:[]};save();return go('home')}});
 
 (async()=>{try{
-  const J=f=>fetch(f).then(r=>r.json());const[a,b,c]=await Promise.all([J('lexique.json'),J('morph.json'),J('parachiot.json')]);LEX=a;MOR=b;PAR=c.par;CAL=c.cal;
-  LEX.forEach((L,i)=>{if(L[5]!=='n'){TOT+=L[4];if(L[3])(FAM[L[3]]??=[]).push(i)}});for(const k in FAM)FAM[k].sort((x,y)=>LEX[y][4]-LEX[x][4]);
+  const J=f=>fetch(f).then(r=>r.json());const[a,b,c]=await Promise.all([J('lexique.json'),J('morph.json'),J('parachiot.json')]);LEX=a;MOR=b;PAR=c.par;CAL=c.cal;for(const[k,f,s,,n]of c.nk){NCH[BK.length]=n;BK.push(k);BF.push(f);SEF.push(s)}
+  LEX.forEach((L,i)=>{if(!L[5]){TOT+=L[4];if(L[3])(FAM[L[3]]??=[]).push(i)}});for(const k in FAM)FAM[k].sort((x,y)=>LEX[y][4]-LEX[x][4]);
   const u=ls.get('ui',{}),w=thisWeek().p[0];const same=u.wk===w&&PAR[u.par];par=same?u.par:w;
-  await book(PAR[par][2]);ali=same?u.ali||0:0;view=same&&V[u.view]&&!['level','lesson','gq','quiz'].includes(u.view)?u.view:'home';render();connect();
+  await book(PAR[par][2]);ali=same?u.ali||0:0;view=same&&V[u.view]&&!['level','lesson','gq','quiz','chap'].includes(u.view)?u.view:'home';render();connect();
  }catch(e){main.innerHTML='<div class="wrap"><h2>Le texte n’a pas pu être chargé</h2><p style="margin:8px 0 16px">Vérifie ta connexion, puis ferme et rouvre la page.</p></div>';console.error(e)}})();
 }

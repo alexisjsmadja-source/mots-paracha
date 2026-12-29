@@ -93,5 +93,5 @@ input[type=search]{width:100%;min-height:48px;border-radius:12px;border:1px soli
 <button data-v="home" aria-current="page"><b aria-hidden="true">פ</b>Paracha</button><button data-v="learn"><b aria-hidden="true">ל</b>Apprendre</button><button data-v="lex"><b aria-hidden="true">מ</b>Lexique</button><button data-v="keys"><b aria-hidden="true">ד</b>Grammaire</button></nav>
 <dialog id="dlg" aria-label="Fiche du mot"></dialog>
 <script src="app.js"></script>
-<script>navigator.serviceWorker?.register("sw.js").catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script>
+<script>navigator.serviceWorker?.register("sw.js").catch(()=>{});navigator.serviceWorker?.ready.then(r=>setTimeout(()=>r.active?.postMessage("nk"),6000));navigator.storage?.persist?.().catch(()=>{})</script>
 </body></html>
