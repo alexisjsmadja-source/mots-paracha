@@ -138,7 +138,7 @@ function occList(keepTop){const{i,raw,r}=C,L=LEX[i],f=raw&&bare(raw),top=keepTop
   ${list.length>C.n?`<p style="margin-top:16px"><button class="alt" data-act="cmore">Afficher la suite (${(list.length-C.n).toLocaleString('fr-FR')} versets)</button></p>`:''}</div>`;dlg.scrollTop=top}
 // Ouvre le verset dans la lecture. L'écran quitté est gardé tel quel, séance ou quiz compris.
 function jump(o){const w=where(o.b,o.v);BACK??={b:main._b,ch:CH,view,par,ali,top:main.scrollTop,vs:main._vs,ex:main._ex,nodes:[...main.childNodes]};
-  dlg.close();if(w){[par,ali]=w;view='read'}else{CH=[o.b,o.v[0]];view='chap'}HIT={c:o.v[0],v:o.v[1],i:C.i};render();main.querySelector('.hit')?.scrollIntoView({block:'center'})}
+  if(dlg.open)dlg.close();if(w){[par,ali]=w;view='read'}else{CH=[o.b,o.v[0]];view='chap'}HIT={c:o.v[0],v:o.v[1],i:o.js0?-1:C.i,js:o.js0};render();main.querySelector('.hit')?.scrollIntoView({block:'center'})}
 function goBack(){const b=BACK;BACK=HIT=null;({view,par,ali}=b);main.replaceChildren(...b.nodes);main._vs=b.vs;main._ex=b.ex;main._b=b.b;CH=b.ch;nav();main.scrollTop=b.top}
 
 /* ---------- accueil ---------- */
@@ -168,7 +168,7 @@ function home(){const vs=verses(par),x=pct(vs),w=thisWeek(),[m,g]=goal(),due=due
 /* ---------- lecture ---------- */
 const toolsHtml=t=>`<div class="tools"><div class="wrap">${BACK?'<button class="chip" data-act="back" style="font-weight:700">‹ Retour</button>':`<button class="chip" data-v="home" aria-label="Retour à la paracha">‹ ${t}</button>`}${[['new','Aide : mots nouveaux'],['all','Tout'],['no','Sans aide']].map(([k,l])=>`<button class="chip" data-aide="${k}" aria-pressed="${O.aide===k}">${l}</button>`).join('')}<button class="chip" data-opt="voy" aria-pressed="${O.voy}">Voyelles</button><button class="chip" data-opt="taam" aria-pressed="${O.taam}">Téamim</button><button class="chip" data-fs="-3" aria-label="Texte plus petit">A−</button><button class="chip" data-fs="3" aria-label="Texte plus grand">A+</button></div></div>`;
 const versesHtml=vs=>vs.map((v,n)=>{const ws=v[2].split(' ');const hv=HIT&&HIT.c===v[0]&&HIT.v===v[1];return`<div class="v${hv?' hit':''}"><span class="num">${v[0]}:${v[1]}</span>${ws.map((r,j)=>{const i=v[3][j],k=acq(i),nm=isNm(i),h=O.aide==='all'||(O.aide==='new'&&!k);
-    return`<button class="w${hv&&i===HIT.i?' me':''}${nm?' nm':''}${k||nm?' ok':''}" data-w="${n},${j}"><span>${shape(r)}${j===ws.length-1?'׃':''}</span>${h?`<small>${esc(hint(r,v[4][j],i))}</small>`:''}</button>`}).join('')}${v[5]?`<span class="num">${v[5]}</span>`:''}</div>`}).join('');
+    return`<button class="w${hv&&(HIT.js?HIT.js.includes(j):i===HIT.i)?' me':''}${nm?' nm':''}${k||nm?' ok':''}" data-w="${n},${j}"><span>${shape(r)}${j===ws.length-1?'׃':''}</span>${h?`<small>${esc(hint(r,v[4][j],i))}</small>`:''}</button>`}).join('')}${v[5]?`<span class="num">${v[5]}</span>`:''}</div>`}).join('');
 // Un chapitre des Nevim ou des Ketouvim
 function chap(){const[b,c]=CH,vs=T[b].filter(v=>v[0]===c),n=NCH[b],go=(b,c,t,k)=>`<button class="${k}" data-ch="${b},${c}">${t}</button>`;
   main.innerHTML=`${toolsHtml('Accueil')}
@@ -277,10 +277,72 @@ function lexList(){const c=F.f==='par'?counts(verses(par)):null,h=cons(F.q),q=no
   const ex=i=>h?+(cons(LEX[i][1])===h||LEX[i][6].some(f=>cons(f[0])===h)):q?+(norm(LEX[i][2]).split(/[,;] */).some(x=>x===q)):0;
   r.sort((a,b)=>ex(b)-ex(a)||(c?c.get(b)-c.get(a):0)||LEX[b][4]-LEX[a][4]||allN(b)-allN(a));
   $('#res').innerHTML=`<p class="soft small">${pl(r.length,'mot')}</p>${r.slice(0,F.n).map(row).join('')}${r.length>F.n?'<p style="margin-top:16px"><button class="alt" data-act="more">Afficher la suite</button></p>':''}`}
-function lex(){main.innerHTML=`<div class="wrap"><h2 style="margin-bottom:12px">Lexique de la Torah</h2><input type="search" id="q" placeholder="Hébreu ou français" aria-label="Chercher un mot en hébreu ou en français" value="${esc(F.q)}"><div class="scr">${[['all','Tous'],['par',PAR[par][0]],['new','À découvrir'],['on','En cours'],['ok','Acquis'],['name','Noms propres']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${F.f===k}">${l}</button>`).join('')}</div><div id="res"></div></div>`;lexList();
+function lex(){main.innerHTML=`<div class="wrap">${lexTabs()}<h2 style="margin-bottom:12px">Lexique de la Torah</h2><input type="search" id="q" placeholder="Hébreu ou français" aria-label="Chercher un mot en hébreu ou en français" value="${esc(F.q)}"><div class="scr">${[['all','Tous'],['par',PAR[par][0]],['new','À découvrir'],['on','En cours'],['ok','Acquis'],['name','Noms propres']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${F.f===k}">${l}</button>`).join('')}</div><div id="res"></div></div>`;lexList();
   if(!nk2)needNk().then(()=>{if(view==='lex'&&$('#res')&&F.q)lexList()}).catch(()=>{})}
 main.addEventListener('input',e=>{if(e.target.id==='q'){F.q=e.target.value;F.n=60;lexList()}});
 main.addEventListener('change',async e=>{if(e.target.id==='nkb')$('#nkc').innerHTML=chOpts(+e.target.value,1);if(e.target.id==='pick'){await setPar(+e.target.value);render();main.scrollTop=0}});
+
+/* ---------- recherche de plusieurs mots ou d'un passage ---------- */
+let R=null;
+const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+const nrm=s=>{let r='';for(const c of s)if(c>='א'&&c<='ת')r+=FIN[c]||c;return r};
+const skel=s=>s[0]+s.slice(1).replace(/[וי]/g,''); // sans les voyelles-lettres : שולחן = שלחן
+// Suite des mots de chaque livre, et index forme → mots du lexique
+const ST=[],FX=new Map,SK=new Map;let DX=null;
+function stream(b){if(ST[b])return ST[b];const w=[],at=[];T[b].forEach((v,n)=>{v[2].split(' ').forEach((r,j)=>{const f=nrm(r),i=v[3][j];w.push(f);at.push([n,j]);let m=FX.get(f);if(!m){FX.set(f,m=new Map);const k=skel(f);SK.has(k)?SK.get(k).push(f):SK.set(k,[f])}m.set(i,(m.get(i)||0)+1)})});return ST[b]={w,at}}
+// Écritures usuelles du Nom et de « Elokim »
+function clean(t){const m=t.match(/^([ולבכמש]{0,2})(ה['’׳´`]|יי|ידוד|הוי['’׳]?ה?)$/);if(m)return m[1]+'יהוה';return nrm(t).replace(/^([ובלכמה]{0,2})אלו?ק(?=י)/,'$1אלה')}
+const STOP=new Set('le la les l de des du d un une et a au aux en dans que qui qu ce se s il elle ils elles son sa ses mon ma mes ton ta tes je tu nous vous leur leurs est sont pour par sur avec'.split(' '));
+const stem=w=>w.length>3?w.replace(/(s|x)$/,''):w;
+function lookHe(f){const pick=m=>{let t=0;for(const n of m.values())t+=n;return[...m].filter(([,n])=>n>=t*.1).map(x=>x[0])},out=new Set,add=f=>{const m=FX.get(f);if(m)pick(m).forEach(i=>out.add(i));(DX.get(f)||[]).forEach(i=>out.add(i))};
+  add(f);if(!out.size)(SK.get(skel(f))||[]).forEach(add);
+  for(let k=1;k<3&&!out.size&&f.length-k>1&&'והבלכמש'.includes(f[k-1]);k++){add(f.slice(k));if(!out.size)(SK.get(skel(f.slice(k)))||[]).forEach(add)}return[...out]}
+function lookFr(t){const w=stem(t),r=[];LEX.forEach((L,i)=>{if(L[2].startsWith('('))return;if((L.fr??=norm(isNm(i)?L[2]:L[2].replace(/\([^)]*\)/g,'')).split(/[^a-z0-9]+/).map(stem)).includes(w))r.push(i)});return r}
+function parseQ(q){const raw=q.replace(/[\u0591-\u05bd\u05bf-\u05c2\u05c4-\u05c7\u034f\u200d-\u200f]/g,'').split(/[\s־\-–—,.;:!?׃׀|()«»"“”״]+/).filter(Boolean),he=[],tk=[];
+  for(const t of raw){if(/[א-ת]/.test(t)){const f=clean(t);if(f){he.push(f);tk.push({t,f})}}else for(const x of norm(t.replace(/['’]/g,' ')).split(/[^a-z0-9]+/).filter(Boolean))if(!/^\d+$/.test(x))tk.push({t:x,fr:1})}
+  const keep=tk.filter(x=>!x.fr||!STOP.has(x.t)),use=keep.length?keep:tk,seen=new Set;return{he:tk.some(x=>x.fr)?[]:he,tk:use.filter(x=>{const k=x.f||x.t;return seen.has(k)?false:seen.add(k)}).slice(0,30)}}
+async function search(q){q=q.trim().slice(0,1500);if(!q)return;const me=R={q,load:1};const tell=t=>{if(R===me&&$('#fr'))$('#fr').innerHTML=`<p role="status" style="padding:18px 0">${t}</p>`};
+  const miss=[];let ok=0;const need=BK.filter((_,b)=>!T[b]).length;tell(need?'Ouverture des livres…':'Recherche…');
+  await Promise.all(BK.map((_,b)=>book(b).then(()=>{ok++;if(need)tell(`Ouverture des livres : ${ok} sur ${BK.length}`)},()=>miss.push(b))));
+  if(R!==me)return;tell('Recherche…');await new Promise(r=>setTimeout(r,20));if(R!==me)return;
+  if(!DX){DX=new Map;LEX.forEach((L,i)=>{const f=nrm(L[1]);DX.has(f)?DX.get(f).push(i):DX.set(f,[i])})}
+  const bs=BK.map((_,b)=>b).filter(b=>T[b]);bs.forEach(stream);
+  const Z=parseQ(q),ex=[],hit=new Set;
+  // 1. les mots écrits exactement ainsi, à la suite, même à cheval sur plusieurs versets
+  if(Z.he.length)for(const b of bs){const{w,at}=ST[b],h=Z.he,n=h.length;for(let k=0;k+n<=w.length;k++){if(w[k]!==h[0])continue;let j=1;while(j<n&&w[k+j]===h[j])j++;if(j<n)continue;
+      const s=at[k],e=at[k+n-1],js=[];for(let x=k;x<k+n&&at[x][0]===s[0];x++)js.push(at[x][1]);const key=b+'-'+s[0],o=ex.length&&ex[ex.length-1];
+      if(o&&o.key===key)o.js.push(...js.filter(x=>!o.js.includes(x)));else ex.push({b,v:T[b][s[0]],js,key,to:e[0]!==s[0]?T[b][e[0]]:null});hit.add(key)}}
+  // 2. tous les mots dans le même verset, sous n'importe quelle forme
+  const by=new Map;Z.tk.forEach((x,n)=>{x.l=x.fr?lookFr(x.t):lookHe(x.f);x.l.forEach(i=>by.set(i,(by.get(i)||0)|1<<n))});
+  const good=Z.tk.filter(x=>x.l.length),full=Z.tk.reduce((m,x,n)=>x.l.length?m|1<<n:m,0),all=[],near=[],bits=x=>{let n=0;while(x){x&=x-1;n++}return n};
+  if(good.length)for(const b of bs)T[b].forEach((v,n)=>{let m=0;const js=[];for(let j=0;j<v[3].length;j++){const x=by.get(v[3][j]);if(x){m|=x;js.push(j)}}if(!m)return;const key=b+'-'+n;
+      if(m===full){if(!hit.has(key))all.push({b,v,js})}else{const c=bits(m);if(good.length>2&&c>=Math.ceil(good.length*.6))near.push({b,v,js,c})}});
+  near.sort((a,b)=>b.c-a.c);Object.assign(me,{load:0,Z,ex,all,near:ex.length||all.length?[]:near.slice(0,30),s:-1,b:-1,n:30,miss,good});
+  const h=[q,...ls.get('rech',[]).filter(x=>x!==q)].slice(0,6);ls.set('rech',h);if(view==='find'&&$('#fr'))found()}
+function snip2(o){const w=o.v[2].split(' '),lo=Math.min(...o.js),hi=Math.max(...o.js),a=w.length<=18?0:Math.max(0,lo-3),z=w.length<=18?w.length:Math.min(w.length,hi+5);
+  return(a?'… ':'')+w.slice(a,z).map((x,k)=>{const t=shape(x),m=t.endsWith('־'),c=m?t.slice(0,-1):t;return(o.js.includes(k+a)?`<mark>${c}</mark>`:c)+(m?'־':' ')}).join('').trim()+(z<w.length?' …':'׃')}
+function found(){const{Z,ex,all,near,s,b,miss}=R,inS=(o,s)=>s<0||(o.b>=SEC[s][1]&&o.b<SEC[s][2]),ok=o=>b>=0?o.b===b:inS(o,s),un=Z.tk.filter(x=>!x.l.length);
+  const pool=[...ex,...all],cn=s=>pool.filter(o=>inS(o,s)).length,E=ex.filter(ok),A=all.filter(ok);let left=R.n;R.list=[];
+  const block=(t,sub,a)=>{if(!a.length)return'';const show=a.slice(0,Math.max(0,left));left-=show.length;if(!show.length)return'';return`<section style="margin-top:22px"><h3>${t} <span class="soft">(${a.length.toLocaleString('fr-FR')})</span></h3>${sub?`<p class="soft small">${sub}</p>`:''}${show.map(o=>{R.list.push(o);const w=where(o.b,o.v);return`<button class="oc fd" data-fj="${R.list.length-1}"><span class="small"><b style="color:var(--link)">${BF[o.b]} ${o.v[0]}:${o.v[1]}${o.to?` à ${o.to[0]}:${o.to[1]}`:''}</b>${w?` <span class="soft">${PAR[w[0]][0]}</span>`:''}</span><span class="he">${snip2(o)}</span></button>`}).join('')}</section>`};
+  const books=s>=0?BF.map((t,k)=>[t,k,pool.filter(o=>o.b===k).length]).filter(x=>inS({b:x[1]},s)&&x[2]):[];
+  let h=`<div class="tkl">${Z.tk.map(x=>`<p><b class="${x.fr?'':'he'}"${x.fr?'':' style="font-size:21px"'}>${esc(x.t)}</b> <span class="soft small">${x.l.length?x.fr?x.l.slice().sort((a,b)=>allN(b)-allN(a)).slice(0,6).map(i=>`<span class="he" style="font-size:18px">${LEX[i][1]}</span>`).join(', ')+(x.l.length>6?'…':''):[...new Set(x.l.map(i=>short(LEX[i][2])||LEX[i][2]))].slice(0,3).map(esc).join(' ; '):x.fr?'mot français non trouvé : essaie l’infinitif ou un synonyme':'mot non trouvé dans le Tanakh'}</span></p>`).join('')}</div>`;
+  if(miss.length)h+=`<p class="small" style="color:var(--red);margin-top:10px">${pl(miss.length,'livre n’a pas pu être chargé','livres n’ont pas pu être chargés')} : la recherche est incomplète. Vérifie ta connexion et recommence.</p>`;
+  if(pool.length){h+=`<div class="scr"><button class="chip" data-fs2="-1" aria-pressed="${s<0}">Tout ${pool.length.toLocaleString('fr-FR')}</button>${SEC.map(([t],k)=>`<button class="chip" data-fs2="${k}" aria-pressed="${s===k}">${t} ${cn(k).toLocaleString('fr-FR')}</button>`).join('')}</div>`;
+    if(books.length>1)h+=`<div class="scr" style="padding-top:0"><button class="chip" data-fb="-1" aria-pressed="${b<0}">Tous les livres</button>${books.map(([t,k,n])=>`<button class="chip" data-fb="${k}" aria-pressed="${b===k}">${t} ${n}</button>`).join('')}</div>`;
+    h+=block(Z.he.length>1?'Écrit exactement ainsi':'Cette forme exacte','',E)+block(Z.tk.length>1?(un.length?'Les mots trouvés, dans le même verset':'Tous ces mots dans le même verset'):'Autres formes du mot',Z.tk.length>1?'Dans n’importe quel ordre et sous toutes leurs formes.':'',A);
+    if(!E.length&&!A.length)h+='<p style="margin-top:18px">Aucun passage ici.</p>';
+    if(E.length+A.length>R.n)h+=`<p style="margin-top:16px"><button class="alt" data-act="fmore">Afficher la suite (${(E.length+A.length-R.n).toLocaleString('fr-FR')})</button></p>`}
+  else if(near.length)h+=`<p style="margin-top:18px"><b>Aucun verset ne réunit tous ces mots.</b> Voici les plus proches.</p>`+block('Versets les plus proches','',near);
+  else h+=`<p style="margin-top:18px"><b>Aucun passage trouvé.</b> Essaie avec moins de mots.</p>`;
+  $('#fr').innerHTML=h}
+const lexTabs=()=>`<div class="two" style="margin-bottom:14px"><button class="chip" data-v="lex" aria-pressed="${view==='lex'}">Un mot</button><button class="chip" data-v="find" aria-pressed="${view==='find'}">Plusieurs mots</button></div>`;
+function find(){const rec=ls.get('rech',[]);
+  main.innerHTML=`<div class="wrap">${lexTabs()}<h2>Chercher un passage</h2><p class="soft" style="margin:6px 0 12px">Écris ou colle plusieurs mots, en hébreu ou en français, avec ou sans voyelles. La recherche couvre la Torah, les Nevim et les Ketouvim.</p>
+  <form id="ff"><textarea id="fq" rows="2" dir="auto" aria-label="Mots ou passage à chercher" placeholder="זבת חלב ודבש" enterkeyhint="search">${esc(R?.q||'')}</textarea><button class="go" style="margin-top:10px" type="submit">Chercher</button></form>
+  <div id="fr">${R?'':`<h3 style="margin-top:24px">${rec.length?'Recherches récentes':'Exemples'}</h3><div class="fam">${(rec.length?rec:['ואהבת לרעך כמוך','שמע ישראל','lait miel terre','Moïse montagne Sinaï']).map(x=>`<button data-fx="${esc(x)}" style="min-height:44px"><span dir="auto"${/[א-ת]/.test(x)?' class="he"':''}>${esc(x.length>60?x.slice(0,60)+'…':x)}</span></button>`).join('')}</div>`}</div></div>`;
+  if(R&&!R.load)found();else if(R)search(R.q)}
+main.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='ff'){const q=$('#fq');q.blur();search(q.value)}});
+main.addEventListener('keydown',e=>{if(e.target.id==='fq'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#ff').requestSubmit()}});
 
 /* ---------- leçons de grammaire ---------- */
 // Dans les exemples, [ ] entoure les lettres à mettre en couleur.
@@ -409,9 +471,9 @@ function rules(mi){const ms=MOR[mi].split('/'),k=mainIx(ms),m=ms[k],suf=k<ms.len
 const rulesHtml=mi=>{const r=rules(mi);return r.length?`<p class="soft small" style="margin-bottom:6px">Comprendre cette forme</p><div class="row" style="margin-bottom:14px">${r.map(id=>`<button class="chip" data-les="${id}">${LX[id].t}</button>`).join('')}</div>`:''};
 
 /* ---------- navigation ---------- */
-const V={home,read,chap,learn,lex,keys,level,lesson,gq,quiz};
+const V={find,home,read,chap,learn,lex,keys,level,lesson,gq,quiz};
 function render(){V[view]();nav()}
-function nav(){document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(['read','level','chap'].includes(view)?'home':view==='lesson'||view==='gq'?'keys':view==='quiz'?'learn':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
+function nav(){document.querySelectorAll('#nav button').forEach(b=>{const on=b.dataset.v===(['read','level','chap'].includes(view)?'home':view==='lesson'||view==='gq'?'keys':view==='quiz'?'learn':view==='find'?'lex':view);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')})}
 function go(v){if(BACK&&v!=='read'){({par,ali}=BACK);BACK=null}if(!BACK)HIT=null;
   if(v==='learn'&&S?.q[S.p]?.done)S.p++;if(v==='quiz'&&Q?.q[Q.p]?.done)Q.p++;view=v;render();main.scrollTop=0;if(!BACK)ls.set('ui',{view:v==='level'||v==='chap'?'home':v==='lesson'?'keys':v==='quiz'?'learn':v,par,ali,wk:thisWeek().p[0]})}
 async function setPar(p){await book(PAR[p][2]);par=p;ali=0;S=null;Q=null;ls.set('ui',{view,par,ali,wk:thisWeek().p[0]})}
@@ -427,6 +489,10 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
   if(d.qa)return qans(b);
   if(d.qo){O[d.qo]=d.qo==='qn'?+d.qv:d.qv;opt();const y=main.scrollTop;quiz();main.scrollTop=y;return}
   if(d.occ)return occOpen(+d.occ,d.t);
+  if(d.fj){const o=R.list[+d.fj];return jump({...o,js0:o.js})}
+  if(d.fs2){R.s=+d.fs2;R.b=-1;R.n=30;return found()}
+  if(d.fb){R.b=+d.fb;R.n=30;return found()}
+  if(d.fx){$('#fq').value=d.fx;return search(d.fx)}
   if(d.cs){C.s=+d.cs;C.b=-1;C.n=30;return occLoad()}
   if(d.cb){C.b=+d.cb;C.n=30;return occList(true)}
   if(d.cx){C.ex=d.cx==='1';C.n=30;return occList(true)}
@@ -462,6 +528,7 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
     case'no':grade(false);S.p++;return step();
     case'skip':{const i=S.q[S.p].i;put(i,9,0);S.skip.add(i);S.q=S.q.filter((s,k)=>k<S.p||s.i!==i);return step()}
     case'quit':S=null;return go('home');
+    case'fmore':R.n+=60;return found();
     case'back':return goBack();
     case'cmore':C.n+=60;return occList(true);
     case'more':F.n+=60;return lexList();
