@@ -127,15 +127,20 @@ const rashiHtml=(x,b,c,v,n)=>{const f=x[2]||rCache[rKey(b,c,v,n)];return`<div cl
 // ‘Hovot HaLevavot (Ba’hya ibn Pakouda) — hovot.json : [porte, chapitre, paragraphe, [[livre, ch, v]…], français, hébreu]
 const PORTE=['Introduction','Porte de l’unité de Dieu','Porte de l’examen de la création','Porte du service de Dieu','Porte de la confiance','Porte de l’action pour Dieu seul','Porte de l’humilité','Porte du retour (techouva)','Porte de l’examen de conscience','Porte de la sobriété','Porte de l’amour de Dieu'];
 const PSEF=['Introduction_of_the_Author','First_Treatise_on_Unity','Second_Treatise_on_Examination','Third_Treatise_on_Service_of_God','Fourth_Treatise_on_Trust','Fifth_Treatise_on_Devotion','Sixth_Treatise_on_Submission','Seventh_Treatise_on_Repentance','Eighth_Treatise_on_Examining_the_Soul','Ninth_Treatise_on_Abstinence','Tenth_Treatise_on_Devotion_to_God'];
-let HV=null,hvP=null;
-const needHv=()=>hvP??=getJ('hovot.json').then(a=>{HV=new Map;for(const x of a)for(const v of x[3]){const k=v.join(':');HV.has(k)?HV.get(k).push(x):HV.set(k,[x])}}).catch(e=>{hvP=null;throw e});
+// hovot.json : passages qui citent la Torah ; hovot2.json : ceux qui ne citent que les Nevim et les Ketouvim, chargés à la demande
+let HV=null,hvP=null,hvP2=null;
+const hvAdd=a=>{HV??=new Map;for(const x of a)for(const k of new Set(x[3].map(v=>v.join(':'))))HV.has(k)?HV.get(k).push(x):HV.set(k,[x])};
+const needHv=()=>hvP??=getJ('hovot.json').then(hvAdd).catch(e=>{hvP=null;throw e});
+const needHv2=()=>hvP2??=Promise.all([needHv(),getJ('hovot2.json')]).then(r=>hvAdd(r[1])).catch(e=>{hvP2=null;throw e});
 const hvHtml=x=>`<div class="ra"><p class="soft small">${PORTE[x[0]]}${x[0]?x[1]?', chapitre '+x[1]:', introduction':''}</p><p class="he ht">${esc(x[5])}</p><p class="fr"><b>En français, l’essentiel.</b> ${esc(x[4])}</p><p class="small"><a style="color:var(--link)" href="https://www.sefaria.org/Duties_of_the_Heart%2C_${PSEF[x[0]]}${x[0]&&!x[1]?'%2C_Introduction':''}.${x[1]?x[1]+'.':''}${x[2]}" target="_blank" rel="noopener">Lire sur Sefaria</a></p></div>`;
 function hvSection(b,c,v,open){const a=HV?.get([b,c,v].join(':'));if(!a)return'';const h='‘Hovot HaLevavot sur ce verset',n=a.length>1?` (${a.length})`:'';return open?`<h3 style="margin-top:18px">${h}${n}</h3>${a.map(hvHtml).join('')}`:`<details style="margin-top:8px"><summary>${h}${n}</summary>${a.map(hvHtml).join('')}</details>`}
 // Versets de la paracha cités par Ba’hya, pour l'accueil
 function hvHome(){if(!HV)return'';const b=PAR[par][2],a=verses(par).filter(v=>HV.has([b,v[0],v[1]].join(':')));return a.length?`<section><h2>‘Hovot HaLevavot</h2><p class="soft" style="margin:6px 0 10px">${a.length>1?`${a.length} versets de ${PAR[par][0]} sont cités`:`Un verset de ${PAR[par][0]} est cité`} par Ba’hya ibn Pakouda.</p><div class="row">${a.map(v=>`<button class="chip" data-hv="${b},${v[0]},${v[1]}">${v[0]}:${v[1]}</button>`).join('')}</div></section>`:''}
+// Même chose sous le titre d'un chapitre des Nevim ou des Ketouvim
+function hvChap(b,c){const a=T[b].filter(v=>v[0]===c&&HV?.has([b,c,v[1]].join(':')));return a.length?`<details style="margin-bottom:14px"><summary>‘Hovot HaLevavot cite ${a.length>1?a.length+' versets':'un verset'} de ce ${b===26?'psaume':'chapitre'}</summary><div class="row" style="margin-top:10px">${a.map(v=>`<button class="chip" data-hv="${b},${c},${v[1]}">${c}:${v[1]}</button>`).join('')}</div></details>`:''}
 // Remplit la zone « Dans ce verset » ; j = position du mot, ou null pour tout le verset
 async function sense(b,c,v,j,i){const me=++vq,box=()=>me===vq&&dlg.open?$('#vt'):null,k=c+':'+v,k2=b===3&&k==='25:19'?'26:1':k;let t,r;
-  try{[t,r]=await Promise.all([side(TR,b,'tr-'),b<5?side(RA,b,'rachi-'):null]);if(b<5)await needHv().catch(()=>{})}catch{const e=box();if(e)e.innerHTML='<p class="soft small">Traductions indisponibles sans connexion pour ce livre.</p>';return}
+  try{[t,r]=await Promise.all([side(TR,b,'tr-'),b<5?side(RA,b,'rachi-'):null]);await(b<5?needHv():needHv2()).catch(()=>{})}catch{const e=box();if(e)e.innerHTML='<p class="soft small">Traductions indisponibles sans connexion pour ce livre.</p>';return}
   await book(b);const e=box();if(!e)return;const V=T[b].find(x=>x[0]===c&&x[1]===v),q=t.get(k2),cs=r?.get(k2)?.[2]||[],g=i==null?'':LEX[i][2],mine=[],other=[];
   cs.forEach((x,n)=>(j!=null&&dhPos(x[0],V).includes(j)?mine:other).push(rashiHtml(x,b,c,v===19&&k2!==k?1:v,n)));const rk=k2.replace(':','.');
   e.innerHTML=`<h3>Dans ce verset</h3>${q?.[2]?`<p class="tr">${hl(q[2],g)}</p><p class="soft small">Bible du Rabbinat, 1899 · ${BF[b]} ${c}:${v}</p>`:''}${q?.[3]?`<p class="tr">${hl(q[3],g)}</p><p class="soft small">Samuel Cahen, 1831</p>`:''}
@@ -213,10 +218,10 @@ const versesHtml=vs=>vs.map((v,n)=>{const ws=v[2].split(' ');const hv=HIT&&HIT.c
 // Un chapitre des Nevim ou des Ketouvim
 function chap(){const[b,c]=CH,vs=T[b].filter(v=>v[0]===c),n=NCH[b],go=(b,c,t,k)=>`<button class="${k}" data-ch="${b},${c}">${t}</button>`;
   main.innerHTML=`${toolsHtml('Accueil')}
-  <div class="wrap" style="--fs:${O.fs}px"><h2>${BF[b]}, ${b===26?'psaume':'chapitre'} ${c}</h2><p class="soft" style="margin-bottom:10px">Touche un mot pour l’ouvrir, ou un numéro de verset pour sa traduction. Les mots absents de la Torah gardent toujours leur traduction.</p>
+  <div class="wrap" style="--fs:${O.fs}px"><h2>${BF[b]}, ${b===26?'psaume':'chapitre'} ${c}</h2><p class="soft" style="margin-bottom:10px">Touche un mot pour l’ouvrir, ou un numéro de verset pour sa traduction et les passages de ‘Hovot HaLevavot qui le citent. Les mots absents de la Torah gardent toujours leur traduction.</p><div id="hvc"></div>
   ${versesHtml(vs)}
   <div class="row" style="margin-top:20px">${c<n?go(b,c+1,'Chapitre suivant','go'):b<38?go(b+1,1,BF[b+1],'go'):''}${c>1?go(b,c-1,'Chapitre précédent','alt'):''}</div></div>`;
-  main._vs=vs;main._b=b}
+  main._vs=vs;main._b=b;const e=$('#hvc');needHv2().then(()=>{if(!e.isConnected)return;const w=main.querySelector('.v'),y=w.getBoundingClientRect().top,s=main.scrollTop;e.innerHTML=hvChap(b,c);if(s)main.scrollTop+=w.getBoundingClientRect().top-y}).catch(()=>{})}
 async function openChap(b,c,btn){const t=btn?.textContent;if(btn&&!T[b])btn.textContent='Chargement…';try{await book(b)}catch{if(btn)btn.textContent='Connexion impossible, réessayer';return}
   if(btn&&t)btn.textContent=t;if(btn&&!btn.isConnected)return;CH=[b,c];HIT=null;O.nk=[b,c];opt();if(BACK||view==='chap'){render();main.scrollTop=0}else go('chap')}
 function read(){const vs=verses(par,ali),b=PAR[par][2],A=PAR[par][3][ali];
