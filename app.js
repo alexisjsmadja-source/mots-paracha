@@ -137,7 +137,12 @@ function hvSection(b,c,v,open){const a=HV?.get([b,c,v].join(':'));if(!a)return''
 // Versets de la paracha cités par Ba’hya, pour l'accueil
 function hvHome(){if(!HV)return'';const b=PAR[par][2],a=verses(par).filter(v=>HV.has([b,v[0],v[1]].join(':')));return a.length?`<section><h2>‘Hovot HaLevavot</h2><p class="soft" style="margin:6px 0 10px">${a.length>1?`${a.length} versets de ${PAR[par][0]} sont cités`:`Un verset de ${PAR[par][0]} est cité`} par Ba’hya ibn Pakouda.</p><div class="row">${a.map(v=>`<button class="chip" data-hv="${b},${v[0]},${v[1]}">${v[0]}:${v[1]}</button>`).join('')}</div></section>`:''}
 // Même chose sous le titre d'un chapitre des Nevim ou des Ketouvim
-function hvChap(b,c){const a=T[b].filter(v=>v[0]===c&&HV?.has([b,c,v[1]].join(':')));return a.length?`<details style="margin-bottom:14px"><summary>‘Hovot HaLevavot cite ${a.length>1?a.length+' versets':'un verset'} de ce ${b===26?'psaume':'chapitre'}</summary><div class="row" style="margin-top:10px">${a.map(v=>`<button class="chip" data-hv="${b},${c},${v[1]}">${c}:${v[1]}</button>`).join('')}</div></details>`:''}
+function hvChap(b,c){const cs=new Map;for(const v of T[b])if(HV.has([b,v[0],v[1]].join(':')))cs.set(v[0],[...cs.get(v[0])||[],v[1]]);
+  const m=cs.get(c)||[],w=b===26?'psaume':'chapitre',o=[...cs.keys()].filter(x=>x!==c),box=(t,h)=>`<details class="hvc"><summary>${t}</summary>${h}</details>`,
+    list=o.length?`<p class="soft small" style="margin:12px 0 8px">${m.length?'Autres '+w+'s cités':cap(w)+'s cités'}${b===26?'':' dans ce livre'}</p><div class="row">${o.map(x=>`<button class="chip" data-hc="${b},${x}">${x}</button>`).join('')}</div>`:'';
+  if(!cs.size)return`<p class="soft small" style="margin-bottom:14px">‘Hovot HaLevavot ne cite pas ce livre.</p>`;
+  return m.length?box(`‘Hovot HaLevavot : ${m.length>1?m.length+' versets cités':'un verset cité'}`,`<div class="row" style="margin-top:10px">${m.map(v=>`<button class="chip" data-hv="${b},${c},${v}">${c}:${v}</button>`).join('')}</div>${list}`):box(`‘Hovot HaLevavot ne cite pas ce ${w}. Voir ${o.length>1?`les ${o.length} ${w}s cités`:`le seul ${w} cité`}`,list)}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
 // Remplit la zone « Dans ce verset » ; j = position du mot, ou null pour tout le verset
 async function sense(b,c,v,j,i){const me=++vq,box=()=>me===vq&&dlg.open?$('#vt'):null,k=c+':'+v,k2=b===3&&k==='25:19'?'26:1':k;let t,r;
   try{[t,r]=await Promise.all([side(TR,b,'tr-'),b<5?side(RA,b,'rachi-'):null]);await(b<5?needHv():needHv2()).catch(()=>{})}catch{const e=box();if(e)e.innerHTML='<p class="soft small">Traductions indisponibles sans connexion pour ce livre.</p>';return}
@@ -221,7 +226,7 @@ function chap(){const[b,c]=CH,vs=T[b].filter(v=>v[0]===c),n=NCH[b],go=(b,c,t,k)=
   <div class="wrap" style="--fs:${O.fs}px"><h2>${BF[b]}, ${b===26?'psaume':'chapitre'} ${c}</h2><p class="soft" style="margin-bottom:10px">Touche un mot pour l’ouvrir, ou un numéro de verset pour sa traduction et les passages de ‘Hovot HaLevavot qui le citent. Les mots absents de la Torah gardent toujours leur traduction.</p><div id="hvc"></div>
   ${versesHtml(vs)}
   <div class="row" style="margin-top:20px">${c<n?go(b,c+1,'Chapitre suivant','go'):b<38?go(b+1,1,BF[b+1],'go'):''}${c>1?go(b,c-1,'Chapitre précédent','alt'):''}</div></div>`;
-  main._vs=vs;main._b=b;const e=$('#hvc');needHv2().then(()=>{if(!e.isConnected)return;const w=main.querySelector('.v'),y=w.getBoundingClientRect().top,s=main.scrollTop;e.innerHTML=hvChap(b,c);if(s)main.scrollTop+=w.getBoundingClientRect().top-y}).catch(()=>{})}
+  main._vs=vs;main._b=b;const e=$('#hvc');needHv2().then(()=>{if(!e.isConnected)return;const w=main.querySelector('.v'),y=w.getBoundingClientRect().top,s=main.scrollTop;e.innerHTML=hvChap(b,c);if(s)main.scrollTop+=w.getBoundingClientRect().top-y}).catch(()=>{e.innerHTML='<p class="soft small" style="margin-bottom:14px">‘Hovot HaLevavot : indisponible sans connexion pour l’instant.</p>'})}
 async function openChap(b,c,btn){const t=btn?.textContent;if(btn&&!T[b])btn.textContent='Chargement…';try{await book(b)}catch{if(btn)btn.textContent='Connexion impossible, réessayer';return}
   if(btn&&t)btn.textContent=t;if(btn&&!btn.isConnected)return;CH=[b,c];HIT=null;O.nk=[b,c];opt();if(BACK||view==='chap'){render();main.scrollTop=0}else go('chap')}
 function read(){const vs=verses(par,ali),b=PAR[par][2],A=PAR[par][3][ali];
@@ -551,6 +556,7 @@ document.addEventListener('click',async e=>{if(e.target===dlg)return dlg.close()
   if(d.lem){if(d.t){const o=C?.r?.find(o=>o.js.some(j=>o.v[2].split(' ')[j]===d.t)),k=o?.js.find(j=>o.v[2].split(' ')[j]===d.t);if(o)return card(+d.lem,d.t,o.v[4][k],[o.b,o.v[0],o.v[1],k])}return card(+d.lem)}
   if(d.v)return go(d.v);
   if(d.ch){const[x,y]=d.ch.split(',').map(Number);return openChap(x,y,b)}
+  if(d.hc){const[x,y]=d.hc.split(',').map(Number);return openChap(x,y,null).then(()=>{const e=$('#hvc details');if(e)e.open=true})}
   if(d.act==='nkgo')return openChap(+$('#nkb').value,+$('#nkc').value,b);
   if(d.ali){ali=+d.ali;return go('read')}
   if(d.w){const[n,j]=d.w.split(',').map(Number),v=main._vs[n];b.classList.add('on');return card(v[3][j],v[2].split(' ')[j],v[4][j],[main._b,v[0],v[1],j])}
